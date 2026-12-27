@@ -3,3 +3,6 @@ dist
 dist-native
 *.local
 storybook-static
+coverage/
+output/playwright/
+output/coverage-phone/

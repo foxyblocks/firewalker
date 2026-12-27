@@ -1,6 +1,5 @@
-# Runs the CLI, designer, remote, and firmware's off-hardware tests on every pull request. The
-# generated recipe files, the reference frames, and the recipes in patterns/ only stay honest if
-# these run, and this repo has no commit hooks.
+# The Linux job exercises the remote in WebKit with simulated boots alongside the
+# CLI, designer and firmware tests. macOS checks the packaged Capacitor app separately.
 name: Test
 
 on:
@@ -8,11 +7,14 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v5
         with:
@@ -24,17 +26,51 @@ jobs:
         run: go test ./...
 
       - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
 
       - name: Install web dependencies
         run: bash tools/setup-worktree.sh
 
       # Both clients share transport code; check the remote's controls as well as the designer.
-      - name: Boot remote
+      - name: Build desktop and iPhone bundles
         working-directory: app
         run: |
           bun run build
           bun run build:native
-          bun run test
+
+      - name: Remote unit tests and phone journeys
+        working-directory: app
+        run: |
+          bun run playwright install --with-deps webkit
+          bun run coverage
+
+      - name: Upload remote coverage
+        id: coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-coverage
+          path: |
+            app/coverage/
+            !app/coverage/vitest.json
+          if-no-files-found: error
+
+      - name: Show coverage by area
+        env:
+          REPORT_URL: ${{ steps.coverage.outputs.artifact-url }}
+        run: |
+          {
+            cat app/coverage/summary.md
+            printf '\n[Download the coverage report](%s) and open index.html to inspect individual lines.\n' "$REPORT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: remote-failure-traces
+          path: app/output/playwright/**/trace.zip
+          if-no-files-found: ignore
 
       - name: Designer
         working-directory: designer
@@ -50,3 +86,23 @@ jobs:
         run: |
           pip install platformio
           pio test -e native
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: bash tools/setup-worktree.sh
+      - name: Launch the iPhone remote and scan for simulated boots
+        working-directory: app
+        run: bun run test:ios
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: simulator-failure
+          path: ~/Library/Developer/Xcode/DerivedData/App-*/Logs/Test/*.xcresult
+          if-no-files-found: ignore

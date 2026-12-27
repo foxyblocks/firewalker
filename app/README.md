@@ -115,6 +115,65 @@ bun run storybook        # component and screen stories, http://localhost:6006
 bun run build-storybook  # static Storybook in storybook-static/
 ```
 
+## Automated checks
+
+Run these from `app/` after the worktree setup above. None requires a connected boot,
+an iPhone, or a developer membership.
+
+```bash
+bun run test                         # Vitest logic and protocol tests
+bun run playwright install webkit    # once per Playwright version on a Mac
+bun run test:e2e                     # all 15 phone journeys at both sizes
+bun run test:e2e --grep @p0          # eight essential journeys
+bun run test:e2e --grep @p1          # seven configuration and recovery journeys
+bun run coverage                     # Vitest + both WebKit sizes, one HTML report
+bun run test:ios                     # macOS, Xcode and an installed iOS Simulator runtime
+```
+
+On Linux, install the browser and system dependencies with
+`bun run playwright install --with-deps webkit`. Playwright builds the remote-only
+bundle and serves it on port 5197. Each test gets fresh pretend boots at 375 × 667
+and 430 × 932. Use `--project=small` or `--project=large` to run one size.
+
+| Suite | What it checks |
+| --- | --- |
+| [Remote](e2e/remote.e2e.ts) | Discover and label boots, target Both or one side, drag brightness, restore power, handle an offline boot and a failed save |
+| [Configuration](e2e/configuration.e2e.ts) | Brightness cap, successful and failed pose captures, strip layout, microphone tuning and older firmware |
+| [Pattern sync](e2e/sync.e2e.ts) | Deliver a catalog while another pattern runs, handle a full boot and keep controls working |
+| [iOS smoke test](ios/App/AppUITests/RemoteSmokeTests.swift) | Sync Capacitor, build and launch the app on a temporary iPhone simulator, open Add and discover both pretend boots over the simulated Bluetooth scan |
+
+The browser tests use the regular remote and its command queues. The pretend boots
+answer those commands in memory. Sync tests serve a small catalog compiled from the
+repo's recipes. The other tests simulate an unavailable catalog. The native smoke
+test uses the simulator's normal pretend boots and leaves existing simulators alone.
+
+Open `coverage/index.html` to see which lines and branches ran across both Vitest
+and WebKit. The report covers `app/src`, including untouched files, and excludes
+tests, Storybook, and type declarations. It measures the remote separately from
+the Swift shell, firmware, shared library and designer. Only the coverage command
+adds counters to a separate bundle under `output/coverage-phone/`.
+
+On pull requests and pushes to `main`, open the Test workflow's run summary for
+coverage by area. Follow **Download the coverage report** to get the
+`remote-coverage` artifact, unzip it and open `index.html`. The same table is
+available locally in `coverage/summary.md`. For a failed browser journey,
+open its `trace.zip` from `output/playwright/` or the `remote-failure-traces` artifact
+with `bun run playwright show-trace <path-to-trace.zip>`. A failed simulator run
+uploads its Xcode test result as `simulator-failure` when available.
+
+### Physical checks before a release
+
+Use the installed iPhone app and both powered boots. These checks cover the radio,
+the physical sensors and the lights that the automated tests simulate.
+
+- Confirm Bluetooth permission, discovery, labels and real Blink identification.
+- Change patterns, brightness and power on one boot and on both. Check the strips.
+- Power-cycle one boot. Check the other stays responsive, then verify reconnection and saved settings.
+- Lock and unlock the phone, then quit and relaunch the app with internet access off and Bluetooth on.
+- Check tilt, stomps and microphone response on the boots.
+
+## Trying the remote
+
 ### In Chrome with pretend boots
 
 Open <http://localhost:5173/?boot=fake&paired=1>. These options set up a scenario:
