@@ -65,6 +65,56 @@ alone in a browser; use `--port 5174` if the combined app is already running.
 It talks to each boot through the text protocol in
 [`docs/remote-protocol.md`](../docs/remote-protocol.md).
 
+### Internal TestFlight releases
+
+After merging the changes you want, open [Deploy to TestFlight](https://github.com/foxyblocks/firewalker/actions/workflows/testflight.yml)
+in GitHub Actions. Choose **Run workflow**, leave the branch on `main`, and run it.
+Check **Build and verify the iPhone archive without uploading to Apple** for a dry run
+that needs no Apple credentials. You can also run either command from the repo root.
+
+```bash
+gh workflow run testflight.yml --ref main -f build_only=true   # dry run
+gh workflow run testflight.yml --ref main -f build_only=false  # upload
+```
+
+The [workflow](../.github/workflows/testflight.yml) builds the native remote at the
+selected commit. A separate Mac signs it with Apple's cloud-managed certificate
+and uploads it for internal testing only. A successful upload still needs Apple
+processing. Merges alone never release the app. [Pattern sync](#pattern-sync)
+continues independently.
+
+#### One-time setup
+
+1. Join the [Apple Developer Program](https://developer.apple.com/programs/enroll/).
+   In [Identifiers](https://developer.apple.com/account/resources/identifiers/list),
+   verify or register the explicit App ID `com.foxyblocks.firewalker` on the paid team.
+   [Create an iOS app record](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
+   in App Store Connect with that bundle ID and a unique SKU such as `firewalker-ios`.
+2. Under the app's **TestFlight → Internal Testing**, create a group, select
+   **Enable automatic distribution**, and add yourself as a tester.
+3. In **Users and Access → Integrations**, request API access if needed. Generate
+   a dedicated [team API key](https://developer.apple.com/help/app-store-connect/get-started/app-store-connect-api/)
+   with permission to provision the app, use [cloud signing](https://developer.apple.com/videos/play/wwdc2021/10204/)
+   and upload builds. Team keys can access every app on the team. Download the
+   `.p8` once and keep it outside the repo.
+4. In GitHub **Settings → Environments**, restrict `testflight` to the `main`
+   branch only. Add these **environment secrets**. Use the paid team's ID from
+   Membership Details, which can differ from the one used to run locally.
+
+   | Secret | Value |
+   | --- | --- |
+   | `APPLE_TEAM_ID` | Developer Program team ID |
+   | `ASC_ISSUER_ID` | Issuer ID from Team Keys |
+   | `ASC_KEY_ID` | Key ID of the dedicated key |
+   | `ASC_PRIVATE_KEY` | Contents of the `.p8`, including both header and footer lines |
+
+   To set the private key without pasting it, run
+   `gh secret set ASC_PRIVATE_KEY --env testflight < /path/to/AuthKey_KEYID.p8`
+   from the repo root.
+5. Run the upload once. After Apple processes it, accept the invitation on your
+   iPhone, install Firewalker in [TestFlight](https://testflight.apple.com/), and
+   enable **Automatic Updates** on its page. Each build expires after 90 days.
+
 ### App icon and launch screen
 
 Capacitor doesn't manage the icon. iOS reads it and the launch screen from the Xcode
