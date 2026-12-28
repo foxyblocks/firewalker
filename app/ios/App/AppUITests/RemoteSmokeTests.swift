@@ -9,20 +9,22 @@ final class RemoteSmokeTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
 
-        // The native splash screen alone does not mean the web bundle loaded.
-        let remote = app.webViews.firstMatch
-        XCTAssertTrue(remote.waitForExistence(timeout: 20))
-        // WebKit can expose text-transform: uppercase in the accessibility label.
-        func button(_ title: String) -> XCUIElement {
-            remote.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", title)).firstMatch
-        }
-        XCTAssertTrue(button("Add").waitForExistence(timeout: 15))
-        button("Add").tap()
+        // The native view appears before WebKit finishes exposing React's controls
+        // to accessibility. Wait for the controls themselves on a cold simulator.
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 45), "Missing Capacitor WebView")
 
-        XCTAssertTrue(button("Bluetooth").waitForExistence(timeout: 5))
+        // WebKit can expose CSS uppercase labels. Query from the app each time
+        // because a modal can change which nested WebView contains the buttons.
+        func button(_ title: String, timeout: TimeInterval = 30) -> XCUIElement {
+            let match = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", title)).firstMatch
+            XCTAssertTrue(match.waitForExistence(timeout: timeout), "Missing button: \(title)")
+            return match
+        }
+
+        button("Add", timeout: 60).tap()
         button("Bluetooth").tap()
-        XCTAssertTrue(button("Firewalker-3ED1").waitForExistence(timeout: 5))
-        XCTAssertTrue(button("Firewalker-7B20").waitForExistence(timeout: 5))
+        _ = button("Firewalker-3ED1")
+        _ = button("Firewalker-7B20")
         #else
         throw XCTSkip("The smoke test expects the simulator's pretend boots.")
         #endif
