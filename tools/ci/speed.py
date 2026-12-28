@@ -16,8 +16,8 @@ from statistics import median
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
-JOBS = ("test", "tools", "firmware", "ios")
-SUITES = ("App unit tests", "Playwright", "Designer", "Boot CLI", "Firmware logic", "iOS Simulator")
+JOBS = ("test", "tools", "firmware")
+SUITES = ("App unit tests", "Playwright", "Designer", "Boot CLI", "Firmware logic")
 BUDGET = 120
 TABLE = ["| Measurement | Main median | This run | Delta |", "| --- | ---: | ---: | ---: |"]
 
@@ -69,7 +69,6 @@ def measure(jobs, reports):
             and all(job["conclusion"] == "success" for job in tests)
         ),
         "elapsed": span(tests),
-        "linux": span([job for job in tests if job["name"] != "ios"]),
         "suites": {name: span([step]) for name, step in steps.items()},
         "failed": failed,
         "tests": {key: time for label, xml in reports for key, time in read_tests(label, xml).items()},
@@ -137,8 +136,7 @@ def render(run, main, previous_prs):
         return median(samples) if samples else None
 
     lines += ["", *TABLE]
-    for title, field in [("All jobs", "elapsed"), ("Linux jobs", "linux")]:
-        lines.append(comparison(title, run[field], baseline(field)))
+    lines.append(comparison("All jobs", elapsed, baseline("elapsed")))
     for suite in SUITES:
         label = f"{suite} (failed)" if suite in run.get("failed", []) else suite
         lines.append(comparison(label, run["suites"].get(suite), baseline("suites", suite)))
@@ -221,7 +219,7 @@ def main():
     )
     try:
         runs = json.loads(api("workflows/test.yml/runs?status=success&per_page=100"))["workflow_runs"]
-        artifacts = json.loads(api("artifacts?name=test-speed-v1&per_page=100"))["artifacts"]
+        artifacts = json.loads(api("artifacts?name=test-speed-v2&per_page=100"))["artifacts"]
         baseline, prs = history(runs, artifacts, snapshot)
     except subprocess.SubprocessError:
         print("::warning::No speed history available. Reporting current timings only.")

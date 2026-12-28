@@ -127,7 +127,6 @@ bun run test:e2e                     # all 15 phone journeys at both sizes
 bun run test:e2e --grep @p0          # eight essential journeys
 bun run test:e2e --grep @p1          # seven configuration and recovery journeys
 bun run coverage                     # Vitest + both WebKit sizes, one HTML report
-bun run test:ios                     # macOS, Xcode and an installed iOS Simulator runtime
 ```
 
 On Linux, install the browser and system dependencies with
@@ -140,12 +139,10 @@ and 430 × 932. Use `--project=small` or `--project=large` to run one size.
 | [Remote](e2e/remote.e2e.ts) | Discover and label boots, target Both or one side, drag brightness, restore power, handle an offline boot and a failed save |
 | [Configuration](e2e/configuration.e2e.ts) | Brightness cap, successful and failed pose captures, strip layout, microphone tuning and older firmware |
 | [Pattern sync](e2e/sync.e2e.ts) | Deliver a catalog while another pattern runs, handle a full boot and keep controls working |
-| [iOS smoke test](ios/App/AppUITests/RemoteSmokeTests.swift) | Sync Capacitor, build and launch the app on a temporary iPhone simulator, open Add and discover both pretend boots over the simulated Bluetooth scan |
 
 The browser tests use the regular remote and its command queues. The pretend boots
 answer those commands in memory. Sync tests serve a small catalog compiled from the
-repo's recipes. The other tests simulate an unavailable catalog. The native smoke
-test uses the simulator's normal pretend boots and leaves existing simulators alone.
+repo's recipes. The other tests simulate an unavailable catalog.
 
 Open `coverage/index.html` to see which lines and branches ran across both Vitest
 and WebKit. The report covers `app/src`, including untouched files, and excludes
@@ -158,20 +155,31 @@ coverage by area. Follow **Download the coverage report** to get the
 `remote-coverage` artifact, unzip it and open `index.html`. The same table is
 available locally in `coverage/summary.md`. For a failed browser journey,
 open its `trace.zip` from `output/playwright/` or the `remote-failure-traces` artifact
-with `bun run playwright show-trace <path-to-trace.zip>`. A failed simulator run
-uploads its Xcode test result as `simulator-failure` when available.
+with `bun run playwright show-trace <path-to-trace.zip>`.
+
+### Local iOS smoke test
+
+CI builds the iPhone web bundle and runs the phone journeys in WebKit. For changes
+to the packaged app, run `bun run test:ios` from `app/` **after the other checks
+pass**. This is a local check for changes such as startup, Capacitor plugins,
+bundled assets or boot discovery. It needs a Mac, Xcode and an installed iOS
+Simulator runtime.
+
+The [smoke test](ios/App/AppUITests/RemoteSmokeTests.swift) syncs Capacitor,
+builds and launches the app on a temporary iPhone simulator, opens Add, chooses
+Bluetooth and checks that both pretend boots appear. The script removes the
+temporary simulator on exit and leaves existing simulators alone.
 
 ### Test speed
 
 The Test workflow updates one performance comment on each same-repository pull
-request. The Actions summary and `test-speed-v1` download are available on forks
+request. The Actions summary and `test-speed-v2` download are available on forks
 too. The two-minute target is advisory. Green means under 90 seconds, yellow
 means 90–120 seconds, and red means over two minutes.
 
 - **All jobs** measures elapsed time from the first test job starting to the last
-  finishing, including setup and builds. **Linux jobs** shows how quickly the
-  checks finish without the iOS Simulator. Reporting and queue time before the
-  first job starts are excluded. Cumulative time adds the six suite steps, so
+  finishing, including setup and builds. Reporting and queue time before the
+  first job starts are excluded. Cumulative time adds the five suite steps, so
   simultaneous tests can contribute more than once.
 - **Main median** uses up to five recent successful pushes to `main` with matching
   speed artifacts. A dash means there is no comparison or no measurable change.

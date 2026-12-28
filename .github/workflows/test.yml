@@ -124,28 +124,8 @@ jobs:
       - name: Firmware logic
         run: pio test -e native
 
-  ios:
-    runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: bash tools/setup-worktree.sh
-      - name: iOS Simulator
-        working-directory: app
-        run: bun run test:ios
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: simulator-failure
-          path: ~/Library/Developer/Xcode/DerivedData/App-*/Logs/Test/*.xcresult
-          if-no-files-found: ignore
-
   speed:
-    needs: [test, tools, firmware, ios]
+    needs: [test, tools, firmware]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -168,7 +148,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         id: speed
         with:
-          name: test-speed-v1
+          name: test-speed-v2
           path: speed-report/
           if-no-files-found: error
       - name: Show test performance
@@ -197,7 +177,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: test-speed-v1
+          name: test-speed-v2
           path: report
       - name: Update the test performance comment
         env:
