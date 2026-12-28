@@ -184,7 +184,11 @@ jobs:
   # executes the report. Forks retain their read-only summary and artifact.
   comment:
     needs: speed
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # A suite can fail while the speed report succeeds. Override GitHub's implicit
+    # success() check across all ancestors so those reports are published too.
+    if: >-
+      !cancelled() && needs.speed.result == 'success' &&
+      github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -203,7 +207,8 @@ jobs:
           REPORT_URL: ${{ needs.speed.outputs.report-url }}
         run: |
           repo="repos/$GITHUB_REPOSITORY"
-          if [[ "$(gh api "$repo/pulls/$PR" --jq .head.sha)" != "$HEAD_SHA" ]]; then
+          latest=$(gh api "$repo/pulls/$PR" --jq .head.sha)
+          if [[ "$latest" != "$HEAD_SHA" ]]; then
             echo "A newer commit has superseded this run."
             exit 0
           fi

@@ -112,3 +112,10 @@ class TestSpeed(unittest.TestCase):
         text = render(current, [baseline], [])
         self.assertIn("| `sync` | 1s | 3s | +2s ⚠", text)
         self.assertNotIn("`quick`", text)
+
+    def test_failed_simulator_still_explains_elapsed_time(self):
+        ios = job("ios", "iOS Simulator", "00:12", "07:30")
+        ios["conclusion"] = ios["steps"][0]["conclusion"] = "failure"
+        run = measure([ios, job("test", "Playwright", "00:00", "00:42")], [])
+        self.assertFalse(run["complete"])
+        self.assertIn("| iOS Simulator (failed) | — | 7m 18s |", render(run, [], []))

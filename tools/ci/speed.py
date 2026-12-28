@@ -52,21 +52,26 @@ def read_tests(suite, xml):
 def measure(jobs, reports):
     """Exclude reporting itself. Treat skipped steps as missing rather than instant."""
     tests = [job for job in jobs if job["name"] in JOBS and job["completed_at"]]
-    suites = {
-        step["name"]: span([step])
+    # A failed step can be the reason for the wait. Preserve its duration for
+    # the current report while excluding that entire run from future baselines.
+    steps = {
+        step["name"]: step
         for job in tests
         for step in job["steps"]
-        if step["name"] in SUITES and step["conclusion"] == "success"
+        if step["name"] in SUITES and step["conclusion"] in ("success", "failure")
     }
+    failed = [name for name, step in steps.items() if step["conclusion"] == "failure"]
     return {
         "complete": (
             len(tests) == len(JOBS)
-            and len(suites) == len(SUITES)
+            and len(steps) == len(SUITES)
+            and not failed
             and all(job["conclusion"] == "success" for job in tests)
         ),
         "elapsed": span(tests),
         "linux": span([job for job in tests if job["name"] != "ios"]),
-        "suites": suites,
+        "suites": {name: span([step]) for name, step in steps.items()},
+        "failed": failed,
         "tests": {key: time for label, xml in reports for key, time in read_tests(label, xml).items()},
     }
 
@@ -135,7 +140,8 @@ def render(run, main, previous_prs):
     for title, field in [("All jobs", "elapsed"), ("Linux jobs", "linux")]:
         lines.append(comparison(title, run[field], baseline(field)))
     for suite in SUITES:
-        lines.append(comparison(suite, run["suites"].get(suite), baseline("suites", suite)))
+        label = f"{suite} (failed)" if suite in run.get("failed", []) else suite
+        lines.append(comparison(label, run["suites"].get(suite), baseline("suites", suite)))
 
     if run["tests"]:
         lines += ["", "### Slowest tests and regressions", "", *TABLE]
