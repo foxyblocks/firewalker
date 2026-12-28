@@ -150,8 +150,11 @@ export class SharedBootConnections implements DesignerBoots {
     if (reply) this.updateBoot(id, { uploads: reply.list as string[], slots: reply.slots as number });
   }
 
-  async send(id: string, recipe: Recipe): Promise<void> {
-    if (this.details.get(id)?.sending) return;
+  /** A live edit may wait behind a Remote command. Check its lifetime when
+   * the boot grants the queue slot. Once the protocol starts writing a
+   * recipe, let it finish so a partial upload cannot disrupt the next job. */
+  async send(id: string, recipe: Recipe, signal?: AbortSignal): Promise<void> {
+    if (signal?.aborted || this.details.get(id)?.sending) return;
     const compiled = compileRecipe(recipe);
     if (!compiled.ok) {
       this.updateBoot(id, { failed: true, activity: compiled.errors.join(" ") });
@@ -160,8 +163,15 @@ export class SharedBootConnections implements DesignerBoots {
     this.updateBoot(id, { sending: true, failed: false, activity: "Connecting…" });
     try {
       await this.reconnect(id);
-      const result = await this.exchange(id, (session) => session.sendRecipe(recipe.name, compiled.bytes,
-        (progress) => this.updateBoot(id, { activity: progressText(progress) })));
+      const result = await this.exchange(id, async (session) => {
+        if (signal?.aborted) return;
+        return session.sendRecipe(recipe.name, compiled.bytes,
+          (progress) => this.updateBoot(id, { activity: progressText(progress) }));
+      });
+      if (!result) {
+        this.updateBoot(id, { activity: "" });
+        return;
+      }
       this.updateBoot(id, { failed: !result.ok, activity: result.ok ? `${recipe.name} is on the strip.` : result.error });
       await this.refreshUploads(id);
     } catch (error) {

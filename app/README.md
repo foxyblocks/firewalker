@@ -9,6 +9,20 @@ connections, and upload progress are shared: connect once, edit a recipe, send i
 switch back to Remote. Recipe uploads finish before queued remote commands are sent.
 The designer also works without any boots connected.
 
+## Mobile Designer preview
+
+On a PR preview deployment, append `?boot=fake&paired=1&mobile=designer` to the site URL.
+For local testing run `bun run --cwd app dev` and [open the phone preview](http://localhost:5173/?boot=fake&paired=1&mobile=designer).
+Only development and PR builds include this editor. It requires simulated boots.
+
+Open **Comet** to try the layer stack. Motion, Audio and Stomp sit beside the
+simulation so you can watch the boot while adjusting a layer. Tap the boot to
+expand it. Select **Live** and confirm a target to send edits automatically,
+or use **Send once** to stay in Simulation. Remote lists the resulting copy
+as **My comet**. Leaving the editor stops live updates. Drafts survive tab
+changes and clear on reload. Run `bun run --cwd app test:designer` to check
+the preview in WebKit at both phone sizes.
+
 ## Desktop and hosted app
 
 Live app: [Firewalker](https://firewalker.vercel.app/) (Vercel sign-in required).
@@ -131,24 +145,26 @@ bun run coverage                     # Vitest + both WebKit sizes, one HTML repo
 
 On Linux, install the browser and system dependencies with
 `bun run playwright install --with-deps webkit`. Playwright builds the remote-only
-bundle and serves it on port 5197. Each test gets fresh pretend boots at 375 × 667
+bundle on port 5197 and the mobile Designer preview on port 5198. Each test gets fresh pretend boots at 375 × 667
 and 430 × 932. Use `--project=small` or `--project=large` to run one size.
 
 | Suite | What it checks |
 | --- | --- |
 | [Remote](e2e/remote.e2e.ts) | Discover and label boots, target Both or one side, drag brightness, restore power, handle an offline boot and a failed save |
 | [Configuration](e2e/configuration.e2e.ts) | Brightness cap, successful and failed pose captures, strip layout, microphone tuning and older firmware |
+| [Mobile Designer](e2e/designer.preview.ts) | Side controls, simulated audio, editing layers, undo, live targets and one-time sends |
 | [Pattern sync](e2e/sync.e2e.ts) | Deliver a catalog while another pattern runs, handle a full boot and keep controls working |
 
 The browser tests use the regular remote and its command queues. The pretend boots
 answer those commands in memory. Sync tests serve a small catalog compiled from the
-repo's recipes. The other tests simulate an unavailable catalog.
+repo's recipes. The mobile Designer uses the preview catalog. Other Remote tests simulate an unavailable catalog.
 
 Open `coverage/index.html` to see which lines and branches ran across both Vitest
 and WebKit. The report covers `app/src`, including untouched files, and excludes
 tests, Storybook, and type declarations. It measures the remote separately from
-the Swift shell, firmware, shared library and designer. Only the coverage command
-adds counters to a separate bundle under `output/coverage-phone/`.
+the Swift shell, firmware and source files outside `app/src`. The coverage command
+collects both the native Remote and mobile Designer journeys in separate builds
+under `output/coverage-phone/` and `output/mobile/`.
 
 On pull requests and pushes to `main`, open the Test workflow's run summary for
 coverage by area. Follow **Download the coverage report** to get the

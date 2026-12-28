@@ -51,7 +51,7 @@ export async function designerSession() {
 }
 
 // The monitor polls these readings just as it polls the Web Audio analyser.
-function simulatedCapture() {
+export function simulatedCapture() {
   let frame = 0;
   return {
     ready: Promise.resolve(),

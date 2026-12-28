@@ -1,5 +1,6 @@
 /**
- * The app frame owns the persistent Remote/Boots pills and the current screen.
+ * The app frame owns navigation and the current screen. A simulated preview
+ * can add Designer without bundling its recipe editor into the iPhone app.
  * Boot details stay under Boots; capture sheets can lock the global navigation.
  * Every screen reads from `BootsStore` and re-renders when it changes. The only other
  * app-wide state is the list of boots Find boots has seen, which outlives that screen so a
@@ -11,7 +12,7 @@
 
 import { Button } from "./components/Button";
 import { Notice } from "./components/Notice";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { BootsStore } from "../core/boots";
 import type { PatternSync } from "../core/patternSync";
 import type { FoundBoot, RadioState } from "../transport/transport";
@@ -20,13 +21,20 @@ import { FindBoots, withFound } from "./FindBoots";
 import { Remote } from "./Remote";
 import { AppNavigation } from "./components/AppNavigation";
 
-type Screen = { kind: "remote" } | { kind: "find" } | { kind: "boot"; deviceId: string };
+type Screen = { kind: "remote" } | { kind: "designer" } | { kind: "find" } | { kind: "boot"; deviceId: string };
 
-/** `sync` is the iPhone build's pattern sync, whose progress the Remote screen shows. The desktop app has none. */
-export function App({ store, initialTab, sync }: { store: BootsStore; initialTab?: "remote" | "boots"; sync?: PatternSync }) {
+/** `sync` is the iPhone build's pattern sync, whose progress the Remote screen shows. The integrated preview exercises the same queue. */
+export function App({ store, initialTab, sync, designer }: {
+  store: BootsStore;
+  initialTab?: "remote" | "boots" | "designer";
+  sync?: PatternSync;
+  /** Only the simulated preview supplies this screen. The phone shell never imports the compiler. */
+  designer?: { screen: ReactNode; copies: readonly string[] };
+}) {
   useSyncExternalStore(store.subscribe, store.getVersion);
   const [screen, setScreen] = useState<Screen>(() => ({
-    kind: (initialTab ?? (store.sides().length > 0 ? "remote" : "boots")) === "remote" ? "remote" : "find",
+    kind: initialTab === "designer" && designer ? "designer"
+      : (initialTab ?? (store.sides().length > 0 ? "remote" : "boots")) === "remote" ? "remote" : "find",
   }));
   const [detailBusy, setDetailBusy] = useState(false);
   const [found, setFound] = useState<FoundBoot[]>([]);
@@ -53,17 +61,18 @@ export function App({ store, initialTab, sync }: { store: BootsStore; initialTab
     return <RadioPrompt radio={radio} onRetry={checkRadio} onOpenSettings={() => void store.transport.openSettings()} />;
   }
 
-  const mainTab = screen.kind === "remote" ? "remote" : "boots";
+  const mainTab = screen.kind === "boot" || screen.kind === "find" ? "boots" : screen.kind;
 
   return (
     <div className="app">
       {store.transport.simulated && <div className="simulated">Simulated boots, not real ones</div>}
       <AppNavigation
         value={mainTab}
+        showDesigner={Boolean(designer)}
         disabled={detailBusy}
         onBootsReselect={screen.kind === "boot" ? () => setScreen({ kind: "find" }) : undefined}
         onChange={(tab) => {
-          if (!detailBusy) setScreen({ kind: tab === "remote" ? "remote" : "find" });
+          if (!detailBusy) setScreen({ kind: tab === "boots" ? "find" : tab });
         }}
       >
         {store.paused() && (
@@ -82,7 +91,10 @@ export function App({ store, initialTab, sync }: { store: BootsStore; initialTab
         {screen.kind === "boot" && (
           <BootScreen store={store} deviceId={screen.deviceId} found={found} onBack={() => setScreen({ kind: "find" })} onBusy={setDetailBusy} />
         )}
-        {screen.kind === "remote" && <Remote store={store} sync={sync} onBoots={() => setScreen({ kind: "find" })} />}
+        {screen.kind === "remote" && (
+          <Remote store={store} sync={sync} copies={designer?.copies} onBoots={() => setScreen({ kind: "find" })} />
+        )}
+        {screen.kind === "designer" && designer?.screen}
       </AppNavigation>
     </div>
   );

@@ -6,3 +6,4 @@ storybook-static
 coverage/
 output/playwright/
 output/coverage-phone/
+output/mobile/
