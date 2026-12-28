@@ -24,7 +24,7 @@ saving directly into `patterns/`.
 The standalone editor remains available for focused designer development:
 
 ```bash
-cd app && bun install && cd ..   # Send to boot reuses the iPhone app's connection code
+bash tools/setup-worktree.sh    # Install the shared UI and the designer dependencies
 cd designer
 bun install
 bun run dev          # http://localhost:5174
@@ -35,6 +35,25 @@ bun run typecheck
 This standalone editor runs on port 5174 and manages its own boot connections. Use the
 combined app on 5173 for shared Remote/Designer connections.
 
+## Storybook and shared controls
+
+Run `bun run --cwd app storybook` from the repo root. Open
+[Designer → Screens → Editor](http://localhost:6006/?path=/story/designer-screens--editor)
+to try the full editor or
+[Designer → Screens → Library](http://localhost:6006/?path=/story/designer-screens--library)
+to start with the catalog. The Inspector, Recipe and Simulator groups isolate individual
+components. The toolbar switches between Night and Daylight. LED previews always use a dark
+backdrop so the colors stay visible.
+
+The stories in `app/src/desktop/stories/` run the real components with in-memory recipes,
+pretend boots and simulated audio. Save and Delete only affect the current story. The
+Interactions panel shows the steps and assertions for each interactive example.
+
+Both Vite builds resolve `@/ui/components/` to the shared shadcn controls in `app/src/ui/components/`.
+Keep the palette and shared tokens in `app/src/ui/base.css`, recipe-specific controls in
+`designer/src/ui/components/`, and editor layout in `designer/src/ui/styles.css`.
+`DesignerWorkspace` renders the screens. `App` connects them to browser navigation and storage.
+
 ## Using it
 
 - **Patterns** lists every recipe in `patterns/` plus this browser's drafts. Click a card to
@@ -44,15 +63,17 @@ combined app on 5173 for shared Remote/Designer connections.
   layer's settings on the right. Drag a layer by its grip, or use its arrows, to restack it.
   Any knob can be **Fixed**, or **Follows** tilt, a stomp, a wave, or **Audio level**. The JSON tab shows
   the file as it will be saved.
-- **The boot** shows from above and from its outer side, with the strip in index order
-  below. Drag **Tilt**, or press **Stomp** or the space bar. A stomp lifts the boot and drops
+- **The preview** stacks the outer side, the view from above and the strip in pixel order.
+  Both views point the toe right. Choose a boot or the uncut strip, pause, restart or change
+  speed in the toolbar. Switching control tabs keeps the simulation running.
+- **Motion** opens first. Drag **Tilt**, or press **Stomp** or the space bar. A stomp lifts the boot and drops
   it, and the pattern gets the stomp the moment it lands, at the **Strength** you set.
-  **Beat** stomps on every beat at the BPM beside it, and **Walk** plays a steady gait. The
-  strip menu switches between each boot's saved layout and the uncut bench strip.
-- **Audio source** above the boot selects Microphone or Computer audio. Click **Listen**
+  **Beat** stomps on every beat at the BPM beside it, and **Walk** plays a steady gait.
+- **Audio** lets you select Microphone or Computer audio. Click **Listen**
   to start capture and see its level and spectrum. Set a knob to **Follows → Audio level**
-  and choose its Min and Max to make it react. Stopping capture returns the source to zero.
-- **Boot brightness** shows what a boot's brightness setting does to a pattern, using the
+  and choose its Min and Max to make it react. The tab shows **Live** while listening,
+  even when you're editing another tab. Stop or leave the editor to end capture.
+- **Brightness** shows what a boot's brightness setting does to a pattern, using the
   firmware's own math. It runs from 1 to 255 and starts at a new boot's default, its soft cap
   of 96, which the phone app shows as 100%. The readout gives the app's percent, and says
   "cap off" past 96, where a boot needs its cap turned off. Each color channel has 97 steps at

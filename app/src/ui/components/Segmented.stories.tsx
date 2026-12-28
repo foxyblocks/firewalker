@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 import { Segmented, type SegmentedProps } from "./Segmented";
 
 type Props = SegmentedProps<string>;
@@ -55,6 +55,7 @@ export const Large: Story = { args: { size: "large" } };
 export const TargetRow: Story = {
   args: {
     label: "What a tap controls",
+    kind: "choice",
     appearance: "separate",
     size: "large",
     value: "both",
@@ -72,6 +73,7 @@ export const SideChoiceUnset: Story = {
     label: "Side",
     kind: "choice",
     value: undefined,
+    appearance: "separate",
     options: [
       { value: "left", label: "Left" },
       { value: "right", label: "Right" },
@@ -81,3 +83,19 @@ export const SideChoiceUnset: Story = {
 
 /** Held still while a pose capture runs. */
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The keyboard and a second tap must agree on which boot will receive a command. */
+export const Selection: Story = {
+  args: TargetRow.args,
+  play: async ({ canvas, userEvent }) => {
+    const both = canvas.getByRole("radio", { name: "Both" });
+    await userEvent.click(both);
+    await expect(both).toBeChecked();
+    await userEvent.keyboard("{ArrowRight}");
+    const left = canvas.getByRole("radio", { name: "Left" });
+    await waitFor(() => expect(left).toBeChecked());
+    await expect(left).toHaveFocus();
+    await userEvent.click(left);
+    await expect(left).toBeChecked();
+  },
+};

@@ -6,6 +6,9 @@
  * the old Done action.
  */
 
+import { Plus } from "lucide-react";
+import { Badge } from "./components/primitives/badge";
+import { Empty, EmptyDescription } from "./components/primitives/empty";
 import { useState } from "react";
 import { SIDE_NAMES, type BootsStore } from "../core/boots";
 import { isUsbBoot, type FoundBoot } from "../transport/transport";
@@ -13,7 +16,6 @@ import { calibrationNeed, sideOf } from "./bootFacts";
 import { LinkDot, linkWords } from "./parts";
 import { AddBootSheet } from "./AddBootSheet";
 import { Button } from "./components/Button";
-import { Icon } from "./components/Icon";
 
 const signalWord = (rssi?: number) => {
   if (rssi === undefined) return "";
@@ -53,8 +55,8 @@ export function FindBoots({
     <>
       <header className="topbar boots-heading">
         <h2 className="screen-title">Boots</h2>
-        <Button variant="primary" className="button-compact add-boot" onClick={() => setAdding(true)}>
-          <Icon name="plus" size={16} /> Add
+        <Button variant="default" size="sm" onClick={() => setAdding(true)}>
+          <Plus data-icon="inline-start" /> Add
         </Button>
       </header>
 
@@ -63,7 +65,7 @@ export function FindBoots({
           <BootRow key={boot.deviceId} store={store} boot={boot} onOpen={() => onOpen(boot)} />
         ))}
 
-        {rows.length === 0 && <p className="empty">Add a boot to connect it and set it up.</p>}
+        {rows.length === 0 && <Empty><EmptyDescription>Add a boot to connect it and set it up.</EmptyDescription></Empty>}
 
         <section className="help">
           <h2>Don't see a boot?</h2>
@@ -102,15 +104,15 @@ function BootRow({ store, boot, onOpen }: { store: BootsStore; boot: FoundBoot; 
   const need = calibrationNeed(state);
 
   return (
-    <button type="button" className="boot-card boot-row" onClick={onOpen}>
+    <Button variant="outline" size="row" className="mb-2.5" onClick={onOpen}>
       <span className="boot-row-main">
         <span className="boot-row-title">
           <span className="card-name">{side ? store.displayName(side) : boot.name}</span>
           {/* A boot named after its side needs no tag saying so again. */}
           {!side ? (
-            <span className="side-tag side-tag-none">Not labeled</span>
+            <Badge variant="outline">Not labeled</Badge>
           ) : store.displayName(side) !== SIDE_NAMES[side] ? (
-            <span className="side-tag">{SIDE_NAMES[side]}</span>
+            <Badge variant="side">{SIDE_NAMES[side]}</Badge>
           ) : null}
         </span>
         <span className="card-hint">
@@ -127,6 +129,6 @@ function BootRow({ store, boot, onOpen }: { store: BootsStore; boot: FoundBoot; 
       <span className="boot-row-go" aria-hidden="true">
         ›
       </span>
-    </button>
+    </Button>
   );
 }

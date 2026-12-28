@@ -101,15 +101,28 @@ function tracePath(ctx: CanvasRenderingContext2D, points: Point[], inset = 0, ce
   ctx.closePath();
 }
 
-export function drawTopView(canvas: HTMLCanvasElement, frame: Float32Array, geometry: TopGeometry, labels = true): void {
+/**
+ * The simulator points the toe right to line up with the side view. Pattern
+ * cards keep the toe at the top. Rotate the drawing coordinates so the LED
+ * indices and controller position still come from the same strip geometry.
+ */
+export function drawTopView(
+  canvas: HTMLCanvasElement,
+  frame: Float32Array,
+  geometry: TopGeometry,
+  orientation: "vertical" | "horizontal",
+): void {
   const ctx = fitCanvas(canvas);
   if (!ctx) return;
   const { width, height } = canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
 
-  const fit = fitBox(width, height, TOP_BOX, Math.min(width, height) * 0.08);
-  ctx.setTransform(fit.scale, 0, 0, fit.scale, fit.dx, fit.dy);
+  const horizontal = orientation === "horizontal";
+  const padding = Math.min(width, height) * 0.08;
+  const fit = horizontal ? fitBox(height, width, TOP_BOX, padding) : fitBox(width, height, TOP_BOX, padding);
+  if (horizontal) ctx.setTransform(0, fit.scale, -fit.scale, 0, width - fit.dy, fit.dx);
+  else ctx.setTransform(fit.scale, 0, 0, fit.scale, fit.dx, fit.dy);
   const line = 1 / fit.scale;
   const center = { x: 130, y: 330 };
 
@@ -131,14 +144,6 @@ export function drawTopView(canvas: HTMLCanvasElement, frame: Float32Array, geom
   ctx.beginPath();
   ctx.roundRect(c.x - 30, c.y - 16, 20, 32, 4);
   ctx.fill();
-
-  if (labels) {
-    ctx.fillStyle = COLORS.label;
-    ctx.font = '13px "Spline Sans Mono Variable", monospace';
-    ctx.textAlign = "center";
-    ctx.fillText("TOE", 130, 70);
-    ctx.fillText("HEEL", 130, 590);
-  }
 
   drawLeds(
     ctx,

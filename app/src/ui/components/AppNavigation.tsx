@@ -1,42 +1,37 @@
-/** The persistent Remote/Boots header. Boot detail screens belong to the Boots tab. */
+/**
+ * The shared app frame gives the active screen a matching tabpanel. Boot
+ * details belong to Boots, so tapping the already active Boots pill returns
+ * to the list. Radix handles switching tabs and moving focus with the keyboard.
+ */
+import type { ReactNode } from "react";
 import { Icon } from "./Icon";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./primitives/tabs";
 
 export type MainTab = "remote" | "boots";
 
-export function AppNavigation({ value, onChange, disabled = false }: {
+export function AppNavigation({ value, onChange, onBootsReselect, disabled = false, children }: {
   value: MainTab;
   onChange: (tab: MainTab) => void;
+  onBootsReselect?: () => void;
   disabled?: boolean;
+  children?: ReactNode;
 }) {
   return (
-    <header className="app-header">
-      <h1 className="wordmark">Firewalker</h1>
-      <nav className="main-tabs" role="tablist" aria-label="Main navigation">
-        {(["remote", "boots"] as const).map((tab) => (
-          <button
-            key={tab}
-            id={`main-tab-${tab}`}
-            type="button"
-            role="tab"
-            aria-selected={value === tab}
-            aria-controls={`main-panel-${tab}`}
-            tabIndex={value === tab ? 0 : -1}
-            className={`main-pill${value === tab ? " main-pill-on" : ""}`}
-            disabled={disabled}
-            onClick={() => onChange(tab)}
-            onKeyDown={(event) => {
-              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-              event.preventDefault();
-              const next = event.key === "Home" ? "remote" : event.key === "End" ? "boots" : tab === "remote" ? "boots" : "remote";
-              event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#main-tab-${next}`)?.focus();
-              onChange(next);
-            }}
-          >
-            <Icon name={tab} size={16} />
-            <span>{tab === "remote" ? "Remote" : "Boots"}</span>
-          </button>
-        ))}
-      </nav>
-    </header>
+    <Tabs value={value} onValueChange={(tab) => onChange(tab === "remote" ? "remote" : "boots")} className="flex-1">
+      <header className="app-header">
+        <h1 className="wordmark">Firewalker</h1>
+        <TabsList variant="pills" aria-label="Main navigation">
+          <TabsTrigger value="remote" disabled={disabled}>
+            <Icon name="remote" size={16} />
+            Remote
+          </TabsTrigger>
+          <TabsTrigger value="boots" disabled={disabled} onClick={onBootsReselect}>
+            <Icon name="boots" size={16} />
+            Boots
+          </TabsTrigger>
+        </TabsList>
+      </header>
+      <TabsContent value={value} className="flex flex-col">{children}</TabsContent>
+    </Tabs>
   );
 }

@@ -14,7 +14,7 @@ function Example({ native = false, busy = false }: { native?: boolean; busy?: bo
   });
   return (
     <>
-      <Button onClick={() => setOpen(true)}>Add</Button>
+      <Button variant="outline" onClick={() => setOpen(true)}>Add</Button>
       {selected && <p role="status">Selected {selected}</p>}
       {open && <AddBootSheet transport={transport} onClose={() => setOpen(false)} onChoose={(boot) => { setSelected(boot.name); setOpen(false); }} />}
     </>

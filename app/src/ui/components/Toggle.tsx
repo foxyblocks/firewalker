@@ -1,30 +1,20 @@
-/** A switch, such as the Lights power and the brightness cap. */
+/** The boot owns the current power and cap state. Keep the switch controlled. */
+import { Switch } from "./primitives/switch";
 
-export function Toggle({
-  on,
-  label,
-  small,
-  disabled,
-  onChange,
-}: {
+export function Toggle({ on, label, small, disabled, onChange }: {
   on: boolean;
   label: string;
-  /** A compact size that fits beside a readout, as the brightness cap's does. */
   small?: boolean;
   disabled?: boolean;
   onChange: (on: boolean) => void;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
+    <Switch
+      checked={on}
       aria-label={label}
-      className={`toggle${small ? " toggle-small" : ""}${on ? " toggle-on" : ""}`}
+      size={small ? "sm" : "default"}
       disabled={disabled}
-      onClick={() => onChange(!on)}
-    >
-      <span className="toggle-knob" />
-    </button>
+      onCheckedChange={onChange}
+    />
   );
 }

@@ -17,6 +17,10 @@
  * and Forget all hold still, so the result can't land on a screen you've left.
  */
 
+import { Card, CardContent, CardHeader } from "./components/primitives/card";
+import { FieldGroup } from "./components/primitives/field";
+import { Separator } from "./components/primitives/separator";
+import { TabsContent } from "./components/primitives/tabs";
 import { useEffect, useRef, useState } from "react";
 import { SIDE_NAMES, type BootsStore, type Side } from "../core/boots";
 import { PROTOCOL_VERSION } from "../core/protocol";
@@ -72,12 +76,12 @@ export function BootDetail({
   return (
     <>
       <div className="detail-back-row">
-        <button type="button" className="link detail-back" disabled={locked} onClick={onBack}>‹ Boots</button>
+        <Button variant="link" size="back" disabled={locked} onClick={onBack}>‹ Boots</Button>
       </div>
       <header className="detail-head">
         <h1 className="screen-title">{title}</h1>
         <div className="detail-actions">
-          <Button className="button-compact detail-rename" disabled={locked || !side} onClick={() => setRenaming(true)}>Rename</Button>
+          <Button variant="outline" size="sm" disabled={locked || !side} onClick={() => setRenaming(true)}>Rename</Button>
           <BlinkButton store={store} boot={boot} side={side} disabled={locked} />
         </div>
         <span className="card-hint detail-meta">
@@ -89,31 +93,24 @@ export function BootDetail({
       </header>
       {renaming && side && <RenameSheet store={store} side={side} onClose={() => setRenaming(false)} />}
 
-      <div className="tabs-bar">
-        <Segmented<Section>
-          label="Boot sections"
-          appearance="joined"
-          size="large"
-          value={selectedSection}
-          onChange={setSection}
-          disabled={locked}
-          idPrefix="boot-section"
-          options={[
-            { value: "configuration", label: "Configuration" },
-            { value: "diagnostics", label: "Diagnostics", disabled: !side },
-          ]}
-        />
-      </div>
-
-      <main className="scroll" id={`boot-section-${selectedSection}`} role="tabpanel">
-        {selectedSection === "configuration" ? (
+      <Segmented<Section>
+        label="Boot sections"
+        appearance="joined"
+        value={selectedSection}
+        onChange={setSection}
+        disabled={locked}
+        options={[
+          { value: "configuration", label: "Configuration" },
+          { value: "diagnostics", label: "Diagnostics", disabled: !side },
+        ]}
+      >
+        <TabsContent value="configuration" className="scroll">
           <Configuration store={store} boot={boot} side={side} locked={locked} onPoseBusy={setPoseBusy} onForgotten={onBack} />
-        ) : client ? (
-          <Diagnostics key={client.deviceId} client={client} name={store.displayName(side!)} />
-        ) : (
-          <Notice>Choose Left or Right under Configuration to connect to this boot. Then this shows what it reports.</Notice>
-        )}
-      </main>
+        </TabsContent>
+        <TabsContent value="diagnostics" className="scroll">
+          {client && side && <Diagnostics key={client.deviceId} client={client} name={store.displayName(side)} />}
+        </TabsContent>
+      </Segmented>
     </>
   );
 }
@@ -169,7 +166,7 @@ function BlinkButton({ store, boot, side, disabled }: { store: BootsStore; boot:
   };
 
   return (
-    <Button className="button-compact detail-blink" busy={blinking} disabled={disabled || !online} onClick={() => void blink()}>
+    <Button variant="outline" size="sm" busy={blinking} disabled={disabled || !online} onClick={() => void blink()}>
       {blinking ? "Blinking" : "Blink"}
     </Button>
   );
@@ -180,18 +177,20 @@ function Identity({ store, boot, side, locked }: { store: BootsStore; boot: Foun
   const known = side ? store.known(side) : undefined;
   const found: FoundBoot = { deviceId: boot.deviceId, name: known?.name ?? boot.name };
   return (
-    <section className="panel side-card" aria-label="Side">
-      <span className="field-label">Side</span>
-      <Segmented<Side>
-        label="Side"
-        kind="choice"
-        value={side}
-        disabled={locked}
-        onChange={(next) => { if (next !== side) store.assign(found, next); }}
-        options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]}
-      />
-      {!side && <p className="help-text help-small">Blink to identify this boot, then choose its side to enable configuration and diagnostics.</p>}
-    </section>
+    <Card size="sm" role="region" aria-label="Side">
+      <CardHeader><span className="field-label">Side</span></CardHeader>
+      <CardContent className="grid gap-2">
+        <Segmented<Side>
+          label="Side"
+          kind="choice"
+          value={side}
+          disabled={locked}
+          onChange={(next) => { if (next !== side) store.assign(found, next); }}
+          options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }]}
+        />
+        {!side && <p className="help-text help-small">Blink to identify this boot, then choose its side to enable configuration and diagnostics.</p>}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -220,10 +219,10 @@ function Calibration({ store, side, locked, onPoseBusy }: {
         {need && <span className="card-hint tone-warn">{need}</span>}
       </div>
       <div className="setup-actions">
-        <Button className="setup-action" disabled={locked || Boolean(unavailable)} onClick={() => setSheet("poses")}>
+        <Button variant="outline" size="setup" disabled={locked || Boolean(unavailable)} onClick={() => setSheet("poses")}>
           <span>Poses</span><span className="card-hint">Neutral, heel &amp; toe</span>
         </Button>
-        <Button className="setup-action" disabled={locked || Boolean(unavailable)} onClick={() => setSheet("strip")}>
+        <Button variant="outline" size="setup" disabled={locked || Boolean(unavailable)} onClick={() => setSheet("strip")}>
           <span>Strip</span><span className="card-hint">LED count &amp; positions</span>
         </Button>
       </div>
@@ -244,21 +243,23 @@ function RenameSheet({ store, side, onClose }: { store: BootsStore; side: Side; 
   const [draft, setDraft] = useState(store.known(side)?.nickname ?? "");
   return (
     <Sheet title="Rename boot" onClose={onClose} closeLabel="Cancel">
-      <form className="rename" onSubmit={(event) => {
+      <form onSubmit={(event) => {
         event.preventDefault();
         store.rename(side, draft);
         onClose();
       }}>
-        <TextField
-          label="Boot name"
-          value={draft}
-          maxLength={12}
-          autoFocus
-          placeholder={SIDE_NAMES[side]}
-          hint={`Up to 12 letters. Leave it blank to go back to ${SIDE_NAMES[side]}.`}
-          onChange={setDraft}
-        />
-        <Button type="submit" variant="primary" wide>Save name</Button>
+        <FieldGroup>
+          <TextField
+            label="Boot name"
+            value={draft}
+            maxLength={12}
+            autoFocus
+            placeholder={SIDE_NAMES[side]}
+            hint={`Up to 12 letters. Leave it blank to go back to ${SIDE_NAMES[side]}.`}
+            onChange={setDraft}
+          />
+          <Button type="submit" variant="default" wide>Save name</Button>
+        </FieldGroup>
       </form>
     </Sheet>
   );
@@ -268,8 +269,9 @@ function Forget({ store, side, disabled, onForgotten }: { store: BootsStore; sid
   const [confirming, setConfirming] = useState(false);
   return (
     <section className="danger-zone" aria-label="Forget this boot">
+      <Separator className="mb-2.5" />
       <Button
-        variant="danger"
+        variant="destructive"
         wide
         disabled={disabled}
         onBlur={() => setConfirming(false)}

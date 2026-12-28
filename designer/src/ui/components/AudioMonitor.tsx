@@ -1,21 +1,36 @@
-// The simulator's audio toolbar. Source selection is separate from Listen so
+// The simulator's Audio tab. Source selection is separate from Listen so
 // browsing the dropdown never opens a permission prompt. Leaving the designer
 // ends the capture, even if the browser is still waiting for a source. The stable
 // onLevel callback feeds Simulation directly, so metering doesn't rerender the editor.
 
-import { useEffect, useRef, useState } from "react";
+import { Button } from "@/ui/components/primitives/button";
+import { FieldLabel } from "@/ui/components/primitives/field";
+import { NativeSelect, NativeSelectOption } from "@/ui/components/primitives/native-select";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 
-import { SILENCE, startAudioCapture, type AudioSource } from "../sim/audioCapture";
+import { SILENCE, startAudioCapture, type AudioSource } from "../../sim/audioCapture";
 
-type Status = "off" | "connecting" | "live";
+/** Storybook supplies simulated levels without opening the microphone or share picker. */
+export const AudioCaptureContext = createContext(startAudioCapture);
 
-export function AudioMonitor({ onLevel }: { onLevel: (level: number) => void }) {
+const statusLabels = { off: "Off", connecting: "Connecting", live: "Live" } as const;
+type Status = keyof typeof statusLabels;
+export type AudioStatus = typeof statusLabels[Status];
+
+export function AudioMonitor({ onLevel, onStatus }: {
+  onLevel: (level: number) => void;
+  onStatus?: (status: AudioStatus) => void;
+}) {
+  const startCapture = useContext(AudioCaptureContext);
+  const sourceId = useId();
   const [source, setSource] = useState<AudioSource>("microphone");
   const [status, setStatus] = useState<Status>("off");
   const [reading, setReading] = useState(SILENCE);
   const [message, setMessage] = useState("");
   const capture = useRef<ReturnType<typeof startAudioCapture> | null>(null);
 
+  // The tab label only needs lifecycle changes, not every spectrum sample.
+  useEffect(() => onStatus?.(statusLabels[status]), [status, onStatus]);
   useEffect(() => () => {
     capture.current?.stop();
     capture.current = null;
@@ -46,7 +61,7 @@ export function AudioMonitor({ onLevel }: { onLevel: (level: number) => void }) 
     setMessage(source === "computer" ? "Choose a tab or screen and enable Share audio." : "");
     let session: ReturnType<typeof startAudioCapture> | undefined;
     try {
-      session = startAudioCapture(source, () => {
+      session = startCapture(source, () => {
         if (capture.current !== session) return;
         stop();
         setMessage("Audio sharing ended.");
@@ -64,7 +79,6 @@ export function AudioMonitor({ onLevel }: { onLevel: (level: number) => void }) 
   }
 
   const percent = Math.round(reading.level * 100);
-  const statusText = status === "live" ? "Live" : status === "connecting" ? "Connecting" : "Off";
 
   return (
     <div
@@ -75,28 +89,29 @@ export function AudioMonitor({ onLevel }: { onLevel: (level: number) => void }) 
       }}
     >
       <div className="audio-monitor-controls">
-        <label className="field-label" htmlFor="sim-audio-source">Audio source</label>
-        <select
-          id="sim-audio-source"
+        <FieldLabel htmlFor={sourceId}>Audio source</FieldLabel>
+        <NativeSelect
+          id={sourceId}
           value={source}
           onChange={(event) => {
             stop();
             setSource(event.target.value === "computer" ? "computer" : "microphone");
           }}
         >
-          <option value="microphone">Microphone</option>
-          <option value="computer">Computer audio</option>
-        </select>
-        <button
-          type="button"
-          className={status === "live" ? "button small on" : "button small"}
+          <NativeSelectOption value="microphone">Microphone</NativeSelectOption>
+          <NativeSelectOption value="computer">Computer audio</NativeSelectOption>
+        </NativeSelect>
+        <Button
+          size="toolbar"
+          variant={status === "live" ? "selected" : "outline"}
           onClick={status === "off" ? () => void listen() : stop}
         >
           {status === "off" ? "Listen" : "Stop"}
-        </button>
+        </Button>
       </div>
       <div className="audio-monitor-signal" data-status={status}>
-        <span className="audio-monitor-status" role="status">{statusText}</span>
+        <span className="field-label">Input level</span>
+        <span className="audio-monitor-status" role="status">{statusLabels[status]}</span>
         <div
           className="audio-monitor-spectrum"
           role="meter"
@@ -113,7 +128,11 @@ export function AudioMonitor({ onLevel }: { onLevel: (level: number) => void }) 
         </div>
         <span className="readout" aria-hidden="true">{percent}%</span>
       </div>
-      {message && <p className="audio-monitor-message" role="status">{message}</p>}
+      <p className="audio-monitor-message" role="status">
+        {message || (status === "connecting" ? "Waiting for audio access…" : status === "live"
+          ? "Listening continues across tabs. Stop or leave the editor to end capture."
+          : "Set a layer knob to Follows → Audio level, then click Listen to drive it with sound.")}
+      </p>
     </div>
   );
 }

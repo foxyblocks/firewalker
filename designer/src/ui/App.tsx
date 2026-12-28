@@ -1,23 +1,15 @@
-// Two screens: the pattern list (#/) and the designer for one pattern (#/design/<name>).
-// The route lives in the URL hash, so a reload or a bookmark returns to the same place.
+/**
+ * Browser entry for standalone and desktop use. Owns hash routing and
+ * refreshing the library on focus. DesignerWorkspace renders the same screens
+ * with either shared desktop boots or standalone connections.
+ */
+import { useEffect, useMemo, useState } from "react";
 
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-
-import { DesignScreen } from "./DesignScreen";
-import { PatternsScreen } from "./PatternsScreen";
+import { DesignerWorkspace, type Route } from "./DesignerWorkspace";
 import { BootConnections, type BootTransport, type DesignerBoots } from "../boot/connections";
 import { FakeBootPorts, FakeBootTransport } from "../boot/fakeBoot";
 import { devServerPorts } from "../boot/portHolders";
-import { PatternLibrary, type LibraryState } from "../store/patterns";
-
-const LibraryContext = createContext<PatternLibrary | null>(null);
-const BootsContext = createContext<DesignerBoots | null>(null);
-
-export function useBoots(): DesignerBoots {
-  const boots = useContext(BootsContext);
-  if (!boots) throw new Error("useBoots needs the App's provider.");
-  return boots;
-}
+import { PatternLibrary } from "../store/patterns";
 
 // Real boots load only when the panel opens, because they pull in the iPhone app's Bluetooth plugin.
 async function loadRealTransport(): Promise<BootTransport> {
@@ -34,16 +26,7 @@ function createBootConnections(): BootConnections {
   return new BootConnections(async () => new FakeBootTransport(undefined, ports), ports);
 }
 
-export function useLibrary(): [PatternLibrary, LibraryState] {
-  const library = useContext(LibraryContext);
-  if (!library) throw new Error("useLibrary needs the App's provider.");
-  const state = useSyncExternalStore(library.subscribe, library.getSnapshot);
-  return [library, state];
-}
-
-export type Route = { screen: "patterns" } | { screen: "design"; name: string };
-
-export function navigate(route: Route): void {
+function navigate(route: Route): void {
   window.location.hash = route.screen === "design" ? `#/design/${encodeURIComponent(route.name)}` : "#/patterns";
 }
 
@@ -73,13 +56,5 @@ export function App({ connections, library: providedLibrary }: {
     };
   }, [library]);
 
-  return (
-    <LibraryContext.Provider value={library}>
-      <BootsContext.Provider value={boots}>
-        <div className="designer-surface">
-          {route.screen === "design" ? <DesignScreen key={route.name} name={route.name} /> : <PatternsScreen />}
-        </div>
-      </BootsContext.Provider>
-    </LibraryContext.Provider>
-  );
+  return <DesignerWorkspace route={route} navigate={navigate} library={library} boots={boots} />;
 }

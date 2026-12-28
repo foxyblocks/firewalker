@@ -18,6 +18,8 @@
  * descriptions for tiles this app has no short description for.
  */
 
+import { Button } from "./components/Button";
+import { Notice } from "./components/Notice";
 import { useSyncExternalStore } from "react";
 import { SIDE_NAMES, type BootsStore, type PatternTile, type RemoteView, type Side, type Target } from "../core/boots";
 import { patternDisplay } from "../core/patternNames";
@@ -139,6 +141,7 @@ function TargetTabs({ store, onBoots }: { store: BootsStore; onBoots: () => void
     <div className="tabs-bar">
       <Segmented<Target>
         label="What a tap controls"
+        kind="choice"
         size="large"
         value={store.target}
         onChange={select}
@@ -254,17 +257,12 @@ function Banners({
   return (
     <div className="banners">
       {view.accessLost.length > 0 && (
-        <div className="banner banner-warn banner-action" role="status">
-          <span>This browser can't reach {names(view.accessLost)} since the page reloaded. Pick each boot once to get it back.</span>
-          <button type="button" className="button" onClick={onRestoreAccess}>
-            Reconnect
-          </button>
-        </div>
+        <Notice tone="warn" action={<Button variant="outline" onClick={onRestoreAccess}>Reconnect</Button>}>
+          This browser can't reach {names(view.accessLost)} since the page reloaded. Pick each boot once to get it back.
+        </Notice>
       )}
       {banners.map((banner) => (
-        <p key={banner.text} className={`banner banner-${banner.tone}`} role="status">
-          {banner.text}
-        </p>
+        <Notice key={banner.text} tone={banner.tone} role="status">{banner.text}</Notice>
       ))}
     </div>
   );

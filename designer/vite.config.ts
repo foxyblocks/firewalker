@@ -1,6 +1,7 @@
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -20,8 +21,13 @@ const builtinsHeader = process.env.PATTERNS_DIR ? undefined : fileURLToPath(new 
 
 // Port 5174, so the designer and the iPhone app's dev server (5173) can run side by side.
 export default defineConfig({
-  plugins: [react(), patternsApi(patternsDir, shownDir, builtinsHeader), bootPortsApi()],
-  // Send to boot reuses the iPhone app's connection code from ../app.
+  plugins: [react(), tailwindcss(), patternsApi(patternsDir, shownDir, builtinsHeader), bootPortsApi()],
+  // Both Vite entries resolve the same shadcn sources. Use this entry's React
+  // for every hook, including controls imported from the other package.
+  resolve: {
+    alias: { "@": fileURLToPath(new URL("../app/src", import.meta.url)) },
+    dedupe: ["react", "react-dom"],
+  },
   server: { host: "localhost", port: 5174, fs: { allow: [".."] } },
   test: { environment: "node", globals: true },
 });

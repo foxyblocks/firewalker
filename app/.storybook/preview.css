@@ -14,6 +14,7 @@ body.sb-show-main {
 }
 
 /* A full screen, filling the chosen viewport the way the app fills the phone. */
-.story-phone {
+.story-phone,
+.remote-story > .app {
   height: 100vh;
 }
