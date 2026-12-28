@@ -161,6 +161,30 @@ open its `trace.zip` from `output/playwright/` or the `remote-failure-traces` ar
 with `bun run playwright show-trace <path-to-trace.zip>`. A failed simulator run
 uploads its Xcode test result as `simulator-failure` when available.
 
+### Test speed
+
+The Test workflow updates one performance comment on each same-repository pull
+request. The Actions summary and `test-speed-v1` download are available on forks
+too. The two-minute target is advisory. Green means under 90 seconds, yellow
+means 90–120 seconds, and red means over two minutes.
+
+- **All jobs** measures elapsed time from the first test job starting to the last
+  finishing, including setup and builds. **Linux jobs** shows how quickly the
+  checks finish without the iOS Simulator. Reporting and queue time before the
+  first job starts are excluded. Cumulative time adds the six suite steps, so
+  simultaneous tests can contribute more than once.
+- **Main median** uses up to five recent successful pushes to `main` with matching
+  speed artifacts. A dash means there is no comparison or no measurable change.
+  The report also tracks the share of up to 20 recent successful PR runs that
+  met the two-minute target. The goal is 95%.
+- **Slowest tests** lists the five longest Vitest and Playwright cases, plus up
+  to five other regressions. An increase must reach both 20% and one second for
+  individual tests, or 20% and five seconds for suites and jobs, to get a warning.
+  The download includes individual timings in `speed.json`.
+
+Run `python3 -m unittest discover -s tools/ci` from the repo root to check the
+report logic without GitHub or a simulator.
+
 ### Physical checks before a release
 
 Use the installed iPhone app and both powered boots. These checks cover the radio,

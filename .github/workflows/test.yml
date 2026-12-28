@@ -1,5 +1,6 @@
-# The Linux job exercises the remote in WebKit with simulated boots alongside the
-# CLI, designer and firmware tests. macOS checks the packaged Capacitor app separately.
+# Keep the coverage producers together so both suites map to the same source paths.
+# Run other checks alongside them. tools/ci/speed.py reads job IDs and suite step
+# names below, so update its JOBS and SUITES when renaming or splitting them.
 name: Test
 
 on:
@@ -16,15 +17,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: tools/cli/go.mod
-          cache-dependency-path: tools/cli/go.sum
-
-      - name: Boot CLI
-        working-directory: tools/cli
-        run: go test ./...
-
       - uses: oven-sh/setup-bun@v2
       - uses: actions/setup-node@v7
         with:
@@ -40,11 +32,24 @@ jobs:
           bun run build
           bun run build:native
 
-      - name: Remote unit tests and phone journeys
+      - name: App unit tests
         working-directory: app
-        run: |
-          bun run playwright install --with-deps webkit
-          bun run coverage
+        run: bun run test --coverage --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/app.xml"
+
+      - name: Install WebKit
+        working-directory: app
+        run: bun run playwright install --with-deps webkit
+
+      - name: Playwright
+        working-directory: app
+        env:
+          PHONE_COVERAGE: "1"
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: ${{ runner.temp }}/webkit.xml
+        run: bun run test:e2e --reporter=dot,junit
+
+      - name: Combine coverage
+        working-directory: app
+        run: bun e2e/report.ts
 
       - name: Upload remote coverage
         id: coverage
@@ -72,20 +77,52 @@ jobs:
           path: app/output/playwright/**/trace.zip
           if-no-files-found: ignore
 
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: timings-app
+          path: |
+            ${{ runner.temp }}/app.xml
+            ${{ runner.temp }}/webkit.xml
+          retention-days: 1
+
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: tools/cli/go.mod
+          cache-dependency-path: tools/cli/go.sum
+      - name: Boot CLI
+        working-directory: tools/cli
+        run: go test ./...
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: bash tools/setup-worktree.sh
+      - run: bun run --cwd designer typecheck
       - name: Designer
         working-directory: designer
-        run: |
-          bun run typecheck
-          bun run test
+        run: bun run test --reporter=default --reporter=junit --outputFile.junit="$RUNNER_TEMP/designer.xml"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: timings-designer
+          path: ${{ runner.temp }}/designer.xml
+          retention-days: 1
 
-      - uses: actions/setup-python@v5
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
+      - run: pip install platformio
       - name: Firmware logic
-        run: |
-          pip install platformio
-          pio test -e native
+        run: pio test -e native
 
   ios:
     runs-on: macos-26
@@ -97,7 +134,7 @@ jobs:
         with:
           node-version: 24
       - run: bash tools/setup-worktree.sh
-      - name: Launch the iPhone remote and scan for simulated boots
+      - name: iOS Simulator
         working-directory: app
         run: bun run test:ios
       - uses: actions/upload-artifact@v7
@@ -106,3 +143,83 @@ jobs:
           name: simulator-failure
           path: ~/Library/Developer/Xcode/DerivedData/App-*/Logs/Test/*.xcresult
           if-no-files-found: ignore
+
+  speed:
+    needs: [test, tools, firmware, ios]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      report-url: ${{ steps.speed.outputs.artifact-url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s tools/ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: timings-*
+          merge-multiple: true
+          path: timings
+      - name: Compare with successful main runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/speed.py
+      - uses: actions/upload-artifact@v7
+        id: speed
+        with:
+          name: test-speed-v1
+          path: speed-report/
+          if-no-files-found: error
+      - name: Show test performance
+        env:
+          REPORT_URL: ${{ steps.speed.outputs.artifact-url }}
+        run: |
+          {
+            cat speed-report/summary.md
+            printf '\n[Download test timings](%s)\n' "$REPORT_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Only this job can write a PR comment. It never checks out the branch or
+  # executes the report. Forks retain their read-only summary and artifact.
+  comment:
+    needs: speed
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    concurrency: speed-comment-${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-speed-v1
+          path: report
+      - name: Update the test performance comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPORT_URL: ${{ needs.speed.outputs.report-url }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          if [[ "$(gh api "$repo/pulls/$PR" --jq .head.sha)" != "$HEAD_SHA" ]]; then
+            echo "A newer commit has superseded this run."
+            exit 0
+          fi
+
+          # Match only this workflow's bot comment, even when another workflow also comments.
+          existing=$(gh api --paginate "$repo/issues/$PR/comments" --jq \
+            '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- firewalker-test-speed -->"))) | .id')
+          endpoint="$repo/issues/$PR/comments"
+          method=POST
+          if [[ -n "$existing" ]]; then
+            endpoint="$repo/issues/comments/${existing%%$'\n'*}"
+            method=PATCH
+          fi
+          {
+            echo '<!-- firewalker-test-speed -->'
+            cat report/summary.md
+            printf '\n[Run and coverage](%s) · [Download timings](%s) · %s\n' \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" "$REPORT_URL" "${HEAD_SHA:0:7}"
+          } | jq -Rs '{body: .}' | gh api --method "$method" "$endpoint" --input - --jq .html_url
