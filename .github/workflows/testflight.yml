@@ -1,0 +1,120 @@
+# Releases are opt-in. Merging a pattern still only publishes the catalog.
+# Build the app without Apple access, then sign on a fresh runner that never
+# checks out or executes project code. See app/README.md for the Apple setup.
+name: Deploy to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build and verify the iPhone archive without uploading to Apple
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Let a running upload finish before another release gets a build number.
+concurrency:
+  group: firewalker-testflight
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.save.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Bundle the iPhone remote
+        run: |
+          bash tools/setup-worktree.sh
+          bun run --cwd app typecheck
+          bun run --cwd app sync
+
+      # Even temporary signing can require a development profile on iOS.
+      # Leave signing to export so CI doesn't need a registered phone.
+      - name: Archive and verify the release
+        run: |
+          xcodebuild archive -quiet -project app/ios/App/App.xcodeproj -scheme App \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Firewalker.xcarchive" \
+            -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+
+          app="$RUNNER_TEMP/Firewalker.xcarchive/Products/Applications/App.app"
+          test -s "$app/public/index.html"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.foxyblocks.firewalker
+          plutil -lint "$app/PrivacyInfo.xcprivacy" "$app/Info.plist"
+          echo "Verified the iPhone archive for \`$GITHUB_SHA\`." >> "$GITHUB_STEP_SUMMARY"
+
+      # Preserve the executable and framework permissions across runners.
+      - name: Pack unsigned archive
+        if: ${{ !inputs.build_only }}
+        run: tar -C "$RUNNER_TEMP" -czf Firewalker.tar.gz Firewalker.xcarchive
+      - name: Pass archive to signing
+        if: ${{ !inputs.build_only }}
+        id: save
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: iphone-archive-${{ github.run_attempt }}
+          path: Firewalker.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  upload:
+    needs: archive
+    if: github.ref == 'refs/heads/main' && !inputs.build_only
+    runs-on: macos-26
+    timeout-minutes: 20
+    environment: testflight
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.archive.outputs.artifact }}
+          merge-multiple: true
+      - run: tar -xzf Firewalker.tar.gz
+
+      - name: Sign and upload for internal testing
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          : "${APPLE_TEAM_ID:?Set APPLE_TEAM_ID in the testflight environment}"
+          : "${ASC_KEY_ID:?Set ASC_KEY_ID in the testflight environment}"
+          : "${ASC_ISSUER_ID:?Set ASC_ISSUER_ID in the testflight environment}"
+          : "${ASC_PRIVATE_KEY:?Set ASC_PRIVATE_KEY in the testflight environment}"
+
+          # Xcode reads the team key from a file. Never print or archive it.
+          umask 077
+          key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
+          unset ASC_PRIVATE_KEY
+
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert testFlightInternalTestingOnly -bool YES "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool YES "$options"
+
+          xcodebuild -exportArchive -archivePath Firewalker.xcarchive \
+            -exportOptionsPlist "$options" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Uploaded \`$GITHUB_SHA\` for internal testing. Check processing in [App Store Connect](https://appstoreconnect.apple.com/apps)." >> "$GITHUB_STEP_SUMMARY"
