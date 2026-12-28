@@ -389,6 +389,12 @@ export class BootsStore {
       missingOn: online.filter(({ state }) => !state.patterns.includes(id)).map(({ side }) => side),
     }));
 
+    // Designer and catalog sync can install the missing recipe after a tap.
+    // Show the warning only for targets that still lack it on this screen.
+    const warning = this.needsUpdate;
+    const missing = warning && tiles.find(tile => tile.id === warning.pattern)?.missingOn
+      .filter(side => warning.sides.includes(side));
+
     const first = online[0]?.state;
     const capLevels = online.flatMap(({ state }) => {
       const level = state.status!.capBrightness;
@@ -406,7 +412,7 @@ export class BootsStore {
       maxBrightness: online.length > 0 ? Math.min(...online.map(({ state }) => state.status!.maxBrightness)) : 0,
       capped: caps.length > 0 ? caps.every((capped) => capped) : undefined,
       capBrightness: capLevels.length > 0 ? Math.min(...capLevels) : undefined,
-      needsUpdate: this.needsUpdate,
+      needsUpdate: warning && missing?.length ? { pattern: warning.pattern, sides: missing } : undefined,
       offline: sidesWhere((state) => state.link !== "online" && state.link !== "needs-access" && state.link !== "sleeping"),
       accessLost: sidesWhere((state) => state.link === "needs-access"),
       saving: online.some(({ state }) => (state.status!.saved === false || state.audio?.saved === false) && !state.status!.saveFailed),

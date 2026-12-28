@@ -1,5 +1,5 @@
 /**
- * Only the coverage command builds this copy of the native web bundle. Keep it outside
+ * Coverage instruments both phone journeys. Keep the test builds outside
  * dist-native so Capacitor can never pick up the counters or embedded source maps.
  */
 import { resolve } from "node:path";

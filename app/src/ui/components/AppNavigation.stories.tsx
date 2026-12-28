@@ -19,6 +19,6 @@ export const Capturing: Story = { args: { value: "boots", disabled: true } };
 
 function SwitchingNavigation() {
   const [value, setValue] = useState<MainTab>("remote");
-  return <AppNavigation value={value} onChange={setValue} />;
+  return <AppNavigation value={value} onChange={setValue} showDesigner />;
 }
 export const Switching: Story = { render: () => <SwitchingNavigation /> };

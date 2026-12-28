@@ -270,6 +270,19 @@ describe("the pattern tiles", () => {
     expect(store.view().needsUpdate).toEqual({ pattern: "pattern-3", sides: ["right"] });
   });
 
+  it("clears the missing pattern warning after Designer uploads the copy to the other boot", async () => {
+    const { store, right } = await pair({ patterns: ["rainbow-pool", "my-comet"] }, { patterns: ["rainbow-pool"] });
+    store.selectPattern("my-comet");
+    await settle();
+    expect(store.view().needsUpdate?.sides).toEqual(["right"]);
+
+    // The exclusive recipe exchange refreshes the boot's pattern list.
+    await store.client("right")!.runExclusive(async () => { right.availablePatterns.push("my-comet"); });
+    await settle();
+    expect(store.view().tiles.find(tile => tile.id === "my-comet")?.missingOn).toEqual([]);
+    expect(store.view().needsUpdate).toBeUndefined();
+  });
+
   it("clears that message once you choose something both can run", async () => {
     const { store } = await pair({ patterns: ["rainbow-pool", "pattern-3"] }, { patterns: ["rainbow-pool"] });
     store.selectPattern("pattern-3");

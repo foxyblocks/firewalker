@@ -2,7 +2,8 @@
  * Exercise the branch catalog, shared simulated boots and editor together.
  * These journeys run against the same static build as a pull request preview.
  */
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./phone";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/?boot=fake&paired=1&mobile=designer");

@@ -24,9 +24,9 @@ import "./mobile.css";
 
 /** Load the same catalog that sync sends to the pretend boots. A failed
  * download leaves the pattern library empty, with the other tabs usable. */
-export async function phonePreview(connections: SharedBootConnections, storage: KeyValueStore) {
+export async function phonePreview(connections: SharedBootConnections, storage: KeyValueStore, fetchText = fetchCatalogText) {
   if (!connections.store.transport.simulated) throw new Error("The mobile preview requires simulated boots.");
-  const library = new PatternLibrary(storage, fetchCatalogText, { url: "./catalog.json" });
+  const library = new PatternLibrary(storage, fetchText, { url: "./catalog.json" });
   await library.refresh();
   const sync = new PatternSync(connections.store, library, storage);
   return <PhonePreview connections={connections} sync={sync} />;

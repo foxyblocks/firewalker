@@ -103,7 +103,7 @@
 .mp-phone [data-slot="slider-track"],
 .mp-dialog [data-slot="slider-track"] {
   height: 5px;
-  background: #3b352f;
+  background: var(--border);
 }
 .mp-phone [data-slot="slider-thumb"],
 .mp-dialog [data-slot="slider-thumb"] {
@@ -235,12 +235,13 @@
 }
 .mp-bar > button:last-child {
   justify-self: end;
+  color: var(--led-caption);
 }
 .mp-live {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  color: var(--muted-foreground);
+  color: var(--led-caption);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   font-size: 10.5px;
@@ -268,7 +269,7 @@
   width: 28px;
   height: 24px;
   border-radius: 6px;
-  border: 1px solid #fff2;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
 }
 .mp-scale {
   display: flex;
@@ -307,7 +308,7 @@
   border-radius: 7px;
 }
 .mp-choice [role="radio"][data-state="checked"] {
-  background: #3a322b;
+  background: var(--muted);
   color: var(--foreground);
 }
 .mp-mode-tabs {
@@ -367,7 +368,7 @@
   position: absolute;
   right: 10px;
   top: 10px;
-  color: var(--muted-foreground);
+  color: var(--led-caption);
 }
 .mp-expand:focus-visible {
   outline: 2px solid var(--primary);
@@ -441,7 +442,7 @@
 }
 .mp-current .mp-layer-head {
   background: var(--accent);
-  border-bottom: 1px solid #ff6a1f38;
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
   border-radius: 13px 13px 0 0;
 }
 .mp-pick {
@@ -458,7 +459,7 @@
   height: 32px;
   border-radius: 9px;
   border: 1px solid var(--border);
-  background: var(--background);
+  background: var(--led-backdrop);
 }
 .mp-pick strong {
   font: 700 20px/1 var(--display-font);
@@ -594,7 +595,7 @@
 .mp-ticks i {
   height: 11px;
   width: 2px;
-  background: #5c5349;
+  background: color-mix(in srgb, var(--faint) 80%, var(--card));
   border-radius: 4px;
 }
 .mp-ticks i[data-major="true"] {

@@ -1,25 +1,26 @@
 /**
- * Audio has two independent jobs here. The audition source feeds a 0–1
+ * Audio has two independent jobs here. The preview source feeds a 0–1
  * level into Simulation, never a recipe upload. Audio bindings are saved
  * in the draft and use the boot's own level when that pattern is sent.
  */
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { AudioLines, ChevronRight, Mic, Square } from "lucide-react";
 import { Button } from "@/ui/components/primitives/button";
 import { Segmented } from "@/ui/components/Segmented";
 import { Switch } from "@/ui/components/primitives/switch";
 import { fieldsFor, getField, SOURCE_LABELS, type KnobField } from "../../../../designer/src/recipe/spec";
 import { isBinding, type Binding, type Knob, type Layer } from "../../../../designer/src/recipe/types";
-import { startAudioCapture } from "../../../../designer/src/sim/audioCapture";
+import { AudioCaptureContext } from "../../../../designer/src/ui/components/AudioMonitor";
 import type { Simulation } from "../../../../designer/src/sim/simulation";
 import { TickSlider } from "./TickSlider";
 
 type Source = "off" | "manual" | "pulse" | "mic";
-type Capture = ReturnType<typeof startAudioCapture>;
+type Capture = ReturnType<React.ContextType<typeof AudioCaptureContext>>;
 
 /** Keep the sound source alive across layer changes, but release any tracks
  * when leaving the editor, hiding the page or switching to live boots. */
 export function usePreviewAudio(sim: Simulation, simulating: boolean) {
+  const startAudioCapture = useContext(AudioCaptureContext);
   const [source, setSource] = useState<Source>("off");
   const [manual, setManual] = useState(0.65);
   const [level, setLevel] = useState(0);
@@ -231,6 +232,10 @@ export function AudioControls({
         const value = getField(layer, field.key) as Knob;
         const linked = isBinding(value) && value.source === "audioLevel" ? value : undefined;
         const prior = isBinding(value) ? SOURCE_LABELS[value.source] : "Fixed";
+        // The engine samples these fields when the stomp creates a trail
+        // or flash. Opacity still tracks the level on every frame.
+        const onStomp = (layer.type === "trail" && field.key === "speed") ||
+          ((layer.type === "trail" || layer.type === "flash") && field.key === "brightness");
         const show = (n: number) =>
           field.key === "brightness" || field.key === "opacity"
             ? Math.round(n * 100) + "%"
@@ -273,7 +278,7 @@ export function AudioControls({
                     </div>
                   );
                 })}
-                {simulating && <small>At this level · {show(linked.min + audio.level * (linked.max - linked.min))}</small>}
+                {simulating && <small>{onStomp ? "At next stomp" : "At this level"} · {show(linked.min + audio.level * (linked.max - linked.min))}</small>}
               </>
             )}
           </section>

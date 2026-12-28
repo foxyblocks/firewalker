@@ -3,7 +3,7 @@
  * queue as Remote. A live session pins device IDs, so relabeling
  * a boot stops the session. Leaving the editor ends it.
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Radio } from "lucide-react";
 import { Button } from "@/ui/components/primitives/button";
 import { Segmented } from "@/ui/components/Segmented";
@@ -25,7 +25,8 @@ interface Destination {
 export function useDemoBoot(connections: SharedBootConnections, sync: PatternSync, recipe: Recipe, upload: string) {
   const { store } = connections;
   useSyncExternalStore(connections.subscribe, connections.getSnapshot);
-  const [live, setLive] = useState<Destination[]>([]);
+  const [session, setSession] = useState<{ targets: Destination[]; controller: AbortController }>();
+  const live = session?.targets ?? [];
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<Recipe>();
   const [error, setError] = useState("");
@@ -38,25 +39,27 @@ export function useDemoBoot(connections: SharedBootConnections, sync: PatternSyn
     return [{ side, id: known.deviceId, name: store.displayName(side) }];
   });
 
-  // Pause catalog transfers only on the boots being edited. The upload
-  // already in the queue may finish, but a tab change cancels queued edits.
-  useEffect(() => {
-    for (const item of live) sync.pause(item.side);
+  // Each confirmation has a distinct lifetime. Cancel queued work as the
+  // editor leaves the screen, before resuming catalog sync on these boots.
+  useLayoutEffect(() => {
+    if (!session) return;
+    for (const item of session.targets) sync.pause(item.side);
     return () => {
-      for (const item of live) sync.resume(item.side);
+      session.controller.abort();
+      for (const item of session.targets) sync.resume(item.side);
     };
-  }, [live, sync]);
+  }, [session, sync]);
 
   const disconnected = live.some((item) => !available.some((online) => online.id === item.id && online.side === item.side));
   useEffect(() => {
     if (disconnected) {
-      setLive([]);
+      setSession(undefined);
       setError("A selected boot disconnected. Live edits stopped.");
     }
   }, [disconnected]);
 
-  async function send(targets: Destination[], draft: Recipe) {
-    if (sendingNow.current || !targets.length || !store.transport.simulated) return;
+  async function send(targets: Destination[], draft: Recipe, signal?: AbortSignal) {
+    if (signal?.aborted || sendingNow.current || !targets.length || !store.transport.simulated) return;
     sendingNow.current = true;
     setSending(true);
     setError("");
@@ -66,19 +69,21 @@ export function useDemoBoot(connections: SharedBootConnections, sync: PatternSyn
         targets.map(async (item) => {
           const before = connections.getSnapshot().boots.find((boot) => boot.deviceId === item.id);
           if (!before || before.paused || before.sending) return item.name + " is unavailable.";
-          await connections.send(item.id, { ...draft, name: upload });
+          await connections.send(item.id, { ...draft, name: upload }, signal);
           const after = connections.getSnapshot().boots.find((boot) => boot.deviceId === item.id);
           if (!after || after.failed || after.paused) return item.name + " · " + (after?.activity || "Disconnected");
           return null;
         })
       );
+      if (signal?.aborted) return;
       const problems = reports.filter(Boolean);
       if (problems.length) throw new Error(problems.join(" "));
       setSent(draft);
       setMessage("Sent " + patternDisplay(upload).name + " to " + targets.map((t) => t.name).join(" and ") + ".");
     } catch (error) {
+      if (signal?.aborted) return;
       setError(error instanceof Error ? error.message : "Send failed.");
-      setLive([]);
+      setSession(undefined);
     } finally {
       sendingNow.current = false;
       setSending(false);
@@ -88,22 +93,22 @@ export function useDemoBoot(connections: SharedBootConnections, sync: PatternSyn
   // Coalesce slider edits and always send the latest completed draft once
   // the previous exchange finishes. Changing a preview input sends nothing.
   useEffect(() => {
-    if (!live.length || disconnected || sending || sent === recipe) return;
-    const timer = window.setTimeout(() => void send(live, recipe), 300);
+    if (!session || disconnected || sending || sent === recipe) return;
+    const timer = window.setTimeout(() => void send(session.targets, recipe, session.controller.signal), 300);
     return () => window.clearTimeout(timer);
-  }, [live, disconnected, sending, sent, recipe]);
+  }, [session, disconnected, sending, sent, recipe]);
 
   function start(targets: Destination[], continuous: boolean) {
     setSent(undefined);
     setMessage("");
     setError("");
-    if (continuous) setLive(targets);
+    if (continuous) setSession({ targets, controller: new AbortController() });
     else void send(targets, recipe);
   }
 
   return {
     live,
-    stop: () => setLive([]),
+    stop: () => setSession(undefined),
     sending,
     error,
     message: sent === recipe ? message : "",

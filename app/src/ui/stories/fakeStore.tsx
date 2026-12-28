@@ -28,6 +28,7 @@ export interface FakeStoreOptions {
 
 export interface FakeStore {
   store: BootsStore;
+  storage: KeyValueStore;
   left: FakeBoot;
   right: FakeBoot;
   /** A third boot nearby that isn't labeled, for the unlabeled detail screen. */
@@ -50,10 +51,11 @@ export async function fakeStore({ left = {}, right = {}, labeled = ["left", "rig
   const stranger = new FakeBoot({ id: "9C44", ...CURRENT });
   const boots = { left: leftBoot, right: rightBoot };
   const saved = labeled.map((side) => ({ side, deviceId: boots[side].deviceId, name: boots[side].name }));
-  const store = new BootsStore(new FakeTransport([leftBoot, rightBoot, stranger]), memoryStorage({ boots: JSON.stringify(saved) }));
+  const storage = memoryStorage({ boots: JSON.stringify(saved) });
+  const store = new BootsStore(new FakeTransport([leftBoot, rightBoot, stranger]), storage);
   await store.load();
   await settle(store);
-  return { store, left: leftBoot, right: rightBoot, stranger };
+  return { store, storage, left: leftBoot, right: rightBoot, stranger };
 }
 
 /** Waits briefly for labeled boots to report in, so a story opens on a connected screen. */

@@ -51,10 +51,6 @@ jobs:
         working-directory: app
         run: bun e2e/report.ts
 
-      - name: Mobile Designer preview
-        working-directory: app
-        run: bun run test:designer --reporter=dot
-
       - name: Upload remote coverage
         id: coverage
         uses: actions/upload-artifact@v7

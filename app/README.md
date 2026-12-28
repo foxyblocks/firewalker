@@ -145,24 +145,26 @@ bun run coverage                     # Vitest + both WebKit sizes, one HTML repo
 
 On Linux, install the browser and system dependencies with
 `bun run playwright install --with-deps webkit`. Playwright builds the remote-only
-bundle and serves it on port 5197. Each test gets fresh pretend boots at 375 × 667
+bundle on port 5197 and the mobile Designer preview on port 5198. Each test gets fresh pretend boots at 375 × 667
 and 430 × 932. Use `--project=small` or `--project=large` to run one size.
 
 | Suite | What it checks |
 | --- | --- |
 | [Remote](e2e/remote.e2e.ts) | Discover and label boots, target Both or one side, drag brightness, restore power, handle an offline boot and a failed save |
 | [Configuration](e2e/configuration.e2e.ts) | Brightness cap, successful and failed pose captures, strip layout, microphone tuning and older firmware |
+| [Mobile Designer](e2e/designer.preview.ts) | Side controls, simulated audio, editing layers, undo, live targets and one-time sends |
 | [Pattern sync](e2e/sync.e2e.ts) | Deliver a catalog while another pattern runs, handle a full boot and keep controls working |
 
 The browser tests use the regular remote and its command queues. The pretend boots
 answer those commands in memory. Sync tests serve a small catalog compiled from the
-repo's recipes. The other tests simulate an unavailable catalog.
+repo's recipes. The mobile Designer uses the preview catalog. Other Remote tests simulate an unavailable catalog.
 
 Open `coverage/index.html` to see which lines and branches ran across both Vitest
 and WebKit. The report covers `app/src`, including untouched files, and excludes
 tests, Storybook, and type declarations. It measures the remote separately from
-the Swift shell, firmware, shared library and designer. Only the coverage command
-adds counters to a separate bundle under `output/coverage-phone/`.
+the Swift shell, firmware and source files outside `app/src`. The coverage command
+collects both the native Remote and mobile Designer journeys in separate builds
+under `output/coverage-phone/` and `output/mobile/`.
 
 On pull requests and pushes to `main`, open the Test workflow's run summary for
 coverage by area. Follow **Download the coverage report** to get the
