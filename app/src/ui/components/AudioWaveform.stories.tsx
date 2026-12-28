@@ -1,3 +1,4 @@
+import { Card, CardContent } from "./primitives/card";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AudioWaveform } from "./AudioWaveform";
 
@@ -21,7 +22,7 @@ const meta = {
     rms: { control: { type: "number", step: 0.1 } },
     samples: { control: "object" },
   },
-  decorators: [(Story) => <div className="story-column panel"><Story /></div>],
+  decorators: [(Story) => <Card className="story-column"><CardContent><Story /></CardContent></Card>],
 } satisfies Meta<typeof AudioWaveform>;
 
 export default meta;

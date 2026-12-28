@@ -206,6 +206,25 @@ the physical sensors and the lights that the automated tests simulate.
 
 ## Trying the remote
 
+### Theme and controls
+
+Open [Theme → Firewalker → Overview](http://localhost:6006/?path=/story/theme-firewalker--overview)
+in Storybook to try the controls and see the palette. Use the **Night** toolbar menu to
+preview Daylight on any story. The desktop and iPhone builds both select Night in
+`index.html`, including sheets that Radix renders outside the app root.
+
+Remote and Designer share shadcn/ui with Radix and Tailwind v4. Edit shared colors, fonts
+and radii in `src/ui/base.css`. The remote and designer each scope screen layout and custom
+visuals in their own `src/ui/styles.css`. Storybook's
+[Designer group](http://localhost:6006/?path=/story/designer-screens--editor) uses simulated
+audio and boots with an in-memory recipe library.
+
+Use the shared controls in `src/ui/components/` for screens. Their editable shadcn sources
+live in `src/ui/components/primitives/`. From `app/`, run `bunx --bun shadcn@latest info` to
+list installed components or `bunx --bun shadcn@latest add <component> --dry-run` to preview
+an addition. Check local variants and touch sizes before updating an existing primitive.
+Keep remote stories alongside their controls and designer stories in `src/desktop/stories/`.
+
 ### In Chrome with pretend boots
 
 Open <http://localhost:5173/?boot=fake&paired=1>. These options set up a scenario:
@@ -362,7 +381,10 @@ home.
 | `src/transport/fakeBoot.ts` | A pretend boot speaking the real protocol |
 | `src/transport/setup.ts` | Chooses real or pretend boots at startup |
 | `src/ui/` | The screens: Remote, Boots, and one boot's detail screen |
-| `src/ui/components/` | The small component library the screens share, with Storybook stories |
+| `src/ui/base.css` | Shared shadcn theme, Tailwind setup and scoped control defaults |
+| `src/ui/components/` | The remote controls and their Storybook stories |
+| `src/ui/components/primitives/` | shadcn/ui source and Firewalker variants, configured in `components.json` |
+| `src/desktop/stories/` | Designer screen and component stories with isolated fixtures |
 | `resources/app-icon/` | Draws the iPhone app icon and launch screen |
 
 Adding a pattern takes no app change: merge it into `patterns/` on `main`, pattern sync puts it

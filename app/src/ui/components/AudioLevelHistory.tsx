@@ -32,7 +32,7 @@ export function AudioLevelHistory({ samples, status, message }: AudioLevelHistor
       <svg className="history-plot" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={last ? `Audio volume over 15 seconds, ${percent}% current level` : fallback}>
         <line className="waveform-axis" x1={PAD} x2={WIDTH - PAD} y1={y(.5)} y2={y(.5)} />
         {readings.length > 1 && <polyline className="waveform-line" points={points} />}
-        {last && <circle cx={x(last.time)} cy={y(last.level)} r="2" fill="var(--ember)" />}
+        {last && <circle cx={x(last.time)} cy={y(last.level)} r="2" fill="var(--chart-1)" />}
         <text className="history-scale" x={WIDTH - PAD} y="12" textAnchor="end">100%</text>
         <text className="history-scale" x={WIDTH - PAD} y={HEIGHT - PAD} textAnchor="end">0%</text>
       </svg>

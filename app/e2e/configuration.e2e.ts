@@ -87,8 +87,9 @@ test("adjust LED count, toe and heel on one boot", { tag: "@p1" }, async ({ page
 test("tuning the Right microphone under Both leaves Left alone", { tag: "@p1" }, async ({ page }) => {
   await openPair(page);
   await page.getByRole("button", { name: /^Audio/ }).click();
-  const right = page.getByRole("radio", { name: "Right" });
-  const left = page.getByRole("radio", { name: "Left" });
+  const microphones = page.getByRole("radiogroup", { name: "Which boot's microphone" });
+  const right = microphones.getByRole("radio", { name: "Right" });
+  const left = microphones.getByRole("radio", { name: "Left" });
   await right.click();
   const sensitivity = page.getByRole("slider", { name: "Right audio sensitivity" });
   await sensitivity.press("ArrowRight");

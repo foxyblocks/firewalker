@@ -1,7 +1,7 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 
-// Stories sit beside the components they show, under src/ui. The app's own vite.config.ts
-// supplies React and the repo-wide file access the screens need.
+// Remote stories sit beside their controls. Desktop stories import the designer
+// through the app's Vite config so one Storybook can exercise both tools.
 const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   stories: ["../src/**/*.stories.@(ts|tsx)"],

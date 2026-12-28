@@ -218,7 +218,7 @@ export function PoseCalibration({
         <>
           <Button
             ref={primaryAction}
-            variant="primary"
+            variant="default"
             wide
             className={phase.kind === "capturing" ? "button-capturing" : undefined}
             disabled={busy || !online || !supportsOrientation}
@@ -236,9 +236,9 @@ export function PoseCalibration({
           </Button>
           {pose !== "neutral" && (
             <div className="sheet-foot">
-              <button type="button" className="link" disabled={busy} onClick={() => setIndex(index + 1)}>
+              <Button variant="link" size="link" disabled={busy} onClick={() => setIndex(index + 1)}>
                 Skip this pose
-              </button>
+              </Button>
             </div>
           )}
         </>

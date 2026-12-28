@@ -1,28 +1,41 @@
-// Designs one pattern: the layer stack on the left, the simulated boot in the middle, and the
-// selected layer's settings on the right. Edits keep as a draft in this browser; Save writes
-// patterns/<name>.json.
+/**
+ * Edits one recipe. LayerList and Inspector send their changes here for undo
+ * and redo. The PatternLibrary keeps a draft and owns the final save location.
+ * SimulatorPanel and BootPanel both receive the same live recipe, including
+ * unsaved edits. DesignerWorkspace keys this screen by recipe name.
+ */
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { navigate, useLibrary } from "./App";
-import { BootPanel } from "./BootPanel";
-import { NameDialog } from "./dialogs";
-import { Inspector } from "./Inspector";
-import { LayerList } from "./LayerList";
-import { download } from "./PatternsScreen";
-import { SimulatorPanel } from "./SimulatorPanel";
+import { Button } from "@/ui/components/primitives/button";
+import { Empty, EmptyDescription } from "@/ui/components/primitives/empty";
+import { Field, FieldLabel } from "@/ui/components/primitives/field";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/components/primitives/tabs";
+import { Textarea } from "@/ui/components/primitives/textarea";
+import { Notice } from "@/ui/components/Notice";
+import { ArrowLeft, Download, Redo2, Save, Undo2 } from "lucide-react";
+import type { DesignerBoots } from "../boot/connections";
+import type { ScreenProps } from "./DesignerWorkspace";
+import { PatternBadges } from "./components/PatternCard";
+import { JsonView } from "./components/JsonView";
+import { BootPanel } from "./components/BootPanel";
+import { NameDialog } from "./components/PatternDialogs";
+import { Inspector } from "./components/Inspector";
+import { LayerList } from "./components/LayerList";
+import { download } from "./download";
+import { SimulatorPanel } from "./components/SimulatorPanel";
 import { MAX_COMPILED_BYTES } from "../recipe/compile";
-import { recipeToJson } from "../recipe/serialize";
-import { newLayer } from "../recipe/spec";
-import { MAX_DESCRIPTION_LENGTH, type Layer, type LayerType, type Recipe } from "../recipe/types";
+import { MAX_DESCRIPTION_LENGTH, type Layer, type Recipe } from "../recipe/types";
 import { nameProblem } from "../recipe/validate";
 
 // Edits closer together than this undo as one step, so a slider drag is one undo.
 const UNDO_MERGE_MS = 600;
 const UNDO_LIMIT = 200;
 
-export function DesignScreen({ name }: { name: string }) {
-  const [library, state] = useLibrary();
+export function DesignScreen({ name, library, state, boots, navigate }: ScreenProps & {
+  name: string;
+  boots: DesignerBoots;
+}) {
   const entry = state.entries.find((e) => e.name === name);
   const [selected, setSelected] = useState(0);
   const [tab, setTab] = useState<"layer" | "json">("layer");
@@ -88,6 +101,8 @@ export function DesignScreen({ name }: { name: string }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey)) return;
+      // Naming and deletion dialogs own the keyboard until dismissed.
+      if ((event.target as HTMLElement).closest('[role="dialog"], [role="alertdialog"]')) return;
       const key = event.key.toLowerCase();
       if (key === "s") {
         event.preventDefault();
@@ -96,7 +111,7 @@ export function DesignScreen({ name }: { name: string }) {
       }
       if (key !== "z" && key !== "y") return;
       // Text boxes keep their own undo.
-      if ((event.target as HTMLElement).closest("input[type=text], textarea, input:not([type])")) return;
+      if ((event.target as HTMLElement).closest("input, textarea")) return;
       event.preventDefault();
       if (key === "y" || event.shiftKey) redo();
       else undo();
@@ -109,11 +124,11 @@ export function DesignScreen({ name }: { name: string }) {
     return (
       <div className="page">
         <header className="topbar">
-          <button type="button" className="button" onClick={() => navigate({ screen: "patterns" })}>
-            ← Patterns
-          </button>
+          <Button size="toolbar" variant="outline" onClick={() => navigate({ screen: "patterns" })}>
+            <ArrowLeft data-icon="inline-start" /> Patterns
+          </Button>
         </header>
-        <p className="empty">{state.loading ? "Loading…" : `There's no pattern named "${name}".`}</p>
+        <Empty><EmptyDescription>{state.loading ? "Loading…" : `There's no pattern named "${name}".`}</EmptyDescription></Empty>
       </div>
     );
   }
@@ -135,19 +150,14 @@ export function DesignScreen({ name }: { name: string }) {
     <div className="design">
       <header className="topbar">
         <div className="topbar-title">
-          <button type="button" className="button" onClick={() => navigate({ screen: "patterns" })}>
-            ← Patterns
-          </button>
+          <Button size="toolbar" variant="outline" onClick={() => navigate({ screen: "patterns" })}>
+            <ArrowLeft data-icon="inline-start" /> Patterns
+          </Button>
           <h1>{name}</h1>
-          <button type="button" className="link" onClick={() => setRenaming(true)}>
+          <Button size="compact" variant="link" onClick={() => setRenaming(true)}>
             Rename
-          </button>
-          <span className={`badge ${entry.status}`}>{statusText}</span>
-          {entry.builtIn && (
-            <span className="badge built-in" title="Listed in patterns/built-ins.txt, so every boot ships with it">
-              Built in
-            </span>
-          )}
+          </Button>
+          <PatternBadges entry={entry} label={statusText} />
           {entry.compiledSize !== null && (
             <span
               className={entry.compiledSize > MAX_COMPILED_BYTES ? "size-meter over" : "size-meter"}
@@ -158,33 +168,29 @@ export function DesignScreen({ name }: { name: string }) {
           )}
         </div>
         <div className="topbar-actions">
-          <button type="button" className="button" onClick={undo} disabled={history.current.past.length === 0} title="Undo (⌘Z)">
-            Undo
-          </button>
-          <button type="button" className="button" onClick={redo} disabled={history.current.future.length === 0} title="Redo (⇧⌘Z)">
-            Redo
-          </button>
-          <button type="button" className="button" onClick={() => download(recipe)}>
-            Download
-          </button>
-          <button type="button" className={bootPanelOpen ? "button on" : "button"} aria-expanded={bootPanelOpen} onClick={() => setBootPanelOpen(!bootPanelOpen)}>
+          <Button size="toolbar" variant="outline" onClick={undo} disabled={history.current.past.length === 0} title="Undo (⌘Z)">
+            <Undo2 data-icon="inline-start" /> Undo
+          </Button>
+          <Button size="toolbar" variant="outline" onClick={redo} disabled={history.current.future.length === 0} title="Redo (⇧⌘Z)">
+            <Redo2 data-icon="inline-start" /> Redo
+          </Button>
+          <Button size="toolbar" variant="outline" onClick={() => download(recipe)}>
+            <Download data-icon="inline-start" /> Download
+          </Button>
+          <Button size="toolbar" variant={bootPanelOpen ? "selected" : "outline"} aria-expanded={bootPanelOpen} onClick={() => setBootPanelOpen(!bootPanelOpen)}>
             Send to boot
-          </button>
+          </Button>
           {entry.status === "changed" && (
-            <button
-              type="button"
-              className="button"
+            <Button size="toolbar" variant="outline"
               onClick={() => {
                 library.discard(name);
                 if (entry.savedAs && entry.savedAs !== name) navigate({ screen: "design", name: entry.savedAs });
               }}
             >
               Discard changes
-            </button>
+            </Button>
           )}
-          <button
-            type="button"
-            className="button primary"
+          <Button size="toolbar"
             onClick={() => void save()}
             disabled={saving || entry.status === "saved" || entry.problems.length > 0 || state.storageMode === "unavailable" || entry.conflict !== null}
             title={
@@ -197,26 +203,26 @@ export function DesignScreen({ name }: { name: string }) {
                   : "Save to the repo (⌘S)"
             }
           >
-            {saving ? "Saving…" : "Save"}
-          </button>
+            <Save data-icon="inline-start" /> {saving ? "Saving…" : "Save"}
+          </Button>
         </div>
       </header>
 
-      {bootPanelOpen && <BootPanel recipe={recipe} canSend={entry.problems.length === 0} onClose={() => setBootPanelOpen(false)} />}
+      {bootPanelOpen && <BootPanel boots={boots} recipe={recipe} canSend={entry.problems.length === 0} onClose={() => setBootPanelOpen(false)} />}
 
       {problems.length > 0 && (
-        <div className="banner bad">
+        <Notice tone="bad">
           <strong>Can't save yet:</strong>
           <ul>
             {problems.map((problem) => (
               <li key={problem}>{problem}</li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
 
       {entry.conflict && (
-        <div className="banner bad" role="alert">
+        <Notice tone="bad">
           {entry.conflict === "changed" ? (
             <p>
               <strong>{conflictFile} changed on disk</strong> after this draft started, maybe from a git pull. Saving would
@@ -229,12 +235,10 @@ export function DesignScreen({ name }: { name: string }) {
             </p>
           )}
           <div className="banner-actions">
-            <button type="button" className="button small" disabled={saving} onClick={() => void overwrite()}>
+            <Button size="compact" variant="outline" disabled={saving} onClick={() => void overwrite()}>
               {entry.conflict === "changed" ? "Overwrite with my draft" : "Save my draft anyway"}
-            </button>
-            <button
-              type="button"
-              className="button small"
+            </Button>
+            <Button size="compact" variant="outline"
               onClick={() => {
                 library.discard(name);
                 if (entry.conflict === "deleted") navigate({ screen: "patterns" });
@@ -242,26 +246,27 @@ export function DesignScreen({ name }: { name: string }) {
               }}
             >
               {entry.conflict === "changed" ? "Use the file, drop my draft" : "Drop my draft"}
-            </button>
-            <button type="button" className="button small" onClick={() => download(recipe)}>
+            </Button>
+            <Button size="compact" variant="outline" onClick={() => download(recipe)}>
               Download my draft
-            </button>
+            </Button>
           </div>
-        </div>
+        </Notice>
       )}
 
       <div className="design-grid">
         <aside className="panel">
-          <label className="field">
-            <span className="field-label">Description</span>
-            <textarea
+          <Field>
+            <FieldLabel htmlFor="pattern-description">Description</FieldLabel>
+            <Textarea
+              id="pattern-description"
               rows={3}
               maxLength={MAX_DESCRIPTION_LENGTH}
               placeholder="What this pattern does, for people. The boot never sees it."
               value={recipe.description}
               onChange={(event) => change({ ...recipe, description: event.target.value })}
             />
-          </label>
+          </Field>
           <LayerList
             layers={layers}
             selected={current}
@@ -269,23 +274,9 @@ export function DesignScreen({ name }: { name: string }) {
               setSelected(i);
               setTab("layer");
             }}
-            onAdd={(type: LayerType) => {
-              setLayers([...layers, newLayer(type)]);
-              setSelected(layers.length);
-              setTab("layer");
-            }}
-            onToggle={(i) => setLayers(layers.map((l, k) => (k === i ? { ...l, enabled: !l.enabled } : l)))}
-            onMove={(from, to) => {
-              const next = [...layers];
-              const [moved] = next.splice(from, 1);
-              next.splice(to, 0, moved!);
+            onChange={(next, index) => {
               setLayers(next);
-              // The selection stays on the same layer wherever it ends up.
-              setSelected(next.indexOf(layers[current]!));
-            }}
-            onRemove={(i) => {
-              setLayers(layers.filter((_, k) => k !== i));
-              if (current >= i && current > 0) setSelected(current - 1);
+              setSelected(index);
             }}
           />
         </aside>
@@ -295,19 +286,18 @@ export function DesignScreen({ name }: { name: string }) {
         </main>
 
         <aside className="panel">
-          <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "layer"} className={tab === "layer" ? "on" : ""} onClick={() => setTab("layer")}>
-              Layer
-            </button>
-            <button type="button" role="tab" aria-selected={tab === "json"} className={tab === "json" ? "on" : ""} onClick={() => setTab("json")}>
-              JSON
-            </button>
-          </div>
-          {tab === "layer" && layers[current] ? (
-            <Inspector layer={layers[current]} onChange={(layer) => setLayers(layers.map((l, k) => (k === current ? layer : l)))} />
-          ) : (
-            <JsonView recipe={recipe} />
-          )}
+          <Tabs value={tab} onValueChange={(next) => setTab(next === "json" ? "json" : "layer")} className="gap-4">
+            <TabsList aria-label="Inspector">
+              <TabsTrigger value="layer">Layer</TabsTrigger>
+              <TabsTrigger value="json">JSON</TabsTrigger>
+            </TabsList>
+            <TabsContent value="layer">
+              {layers[current] && (
+                <Inspector layer={layers[current]} onChange={(layer) => setLayers(layers.map((l, k) => (k === current ? layer : l)))} />
+              )}
+            </TabsContent>
+            <TabsContent value="json"><JsonView recipe={recipe} /></TabsContent>
+          </Tabs>
         </aside>
       </div>
 
@@ -330,31 +320,6 @@ export function DesignScreen({ name }: { name: string }) {
           {entry.savedAs && <p className="field-help">The file is renamed when you save.</p>}
         </NameDialog>
       )}
-    </div>
-  );
-}
-
-function JsonView({ recipe }: { recipe: Recipe }) {
-  const json = recipeToJson(recipe);
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="json">
-      <div className="section-head">
-        <span className="quiet small">{new TextEncoder().encode(json).length} bytes as JSON</span>
-        <button
-          type="button"
-          className="button small"
-          onClick={() => {
-            void navigator.clipboard?.writeText(json).then(() => {
-              setCopied(true);
-              window.setTimeout(() => setCopied(false), 1200);
-            });
-          }}
-        >
-          {copied ? "Copied" : "Copy"}
-        </button>
-      </div>
-      <pre>{json}</pre>
     </div>
   );
 }

@@ -9,6 +9,8 @@
  * the remote shows the radio prompt unless USB is available (`BrowserTransport.radioState`).
  */
 
+import { Button } from "./components/Button";
+import { Notice } from "./components/Notice";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { BootsStore } from "../core/boots";
 import type { PatternSync } from "../core/patternSync";
@@ -59,17 +61,16 @@ export function App({ store, initialTab, sync }: { store: BootsStore; initialTab
       <AppNavigation
         value={mainTab}
         disabled={detailBusy}
+        onBootsReselect={screen.kind === "boot" ? () => setScreen({ kind: "find" }) : undefined}
         onChange={(tab) => {
           if (!detailBusy) setScreen({ kind: tab === "remote" ? "remote" : "find" });
         }}
-      />
-      {store.paused() && (
-        <div className="banner banner-warn banner-action" role="status">
-          <span>Boots disconnected. They keep running.</span>
-          <button type="button" className="button" onClick={() => store.reconnectPaused()}>Reconnect</button>
-        </div>
-      )}
-      <section className="app-content" id={`main-panel-${mainTab}`} role="tabpanel" aria-labelledby={`main-tab-${mainTab}`}>
+      >
+        {store.paused() && (
+          <Notice tone="warn" action={<Button variant="outline" onClick={() => store.reconnectPaused()}>Reconnect</Button>}>
+            Boots disconnected. They keep running.
+          </Notice>
+        )}
         {screen.kind === "find" && (
           <FindBoots
             store={store}
@@ -82,7 +83,7 @@ export function App({ store, initialTab, sync }: { store: BootsStore; initialTab
           <BootScreen store={store} deviceId={screen.deviceId} found={found} onBack={() => setScreen({ kind: "find" })} onBusy={setDetailBusy} />
         )}
         {screen.kind === "remote" && <Remote store={store} sync={sync} onBoots={() => setScreen({ kind: "find" })} />}
-      </section>
+      </AppNavigation>
     </div>
   );
 }
@@ -137,13 +138,13 @@ function RadioPrompt({
       <h1>{copy.title}</h1>
       <p>{copy.body}</p>
       {radio === "denied" && (
-        <button type="button" className="button button-primary" onClick={onOpenSettings}>
+        <Button variant="default" onClick={onOpenSettings}>
           Open Settings
-        </button>
+        </Button>
       )}
-      <button type="button" className="button" onClick={onRetry}>
+      <Button variant="outline" onClick={onRetry}>
         Try again
-      </button>
+      </Button>
     </div>
   );
 }

@@ -4,6 +4,8 @@
  */
 
 import { useId } from "react";
+import { Field, FieldDescription, FieldError, FieldLabel } from "./primitives/field";
+import { Input } from "./primitives/input";
 
 export interface TextFieldProps {
   label: string;
@@ -22,13 +24,10 @@ export function TextField({ label, value, onChange, placeholder, maxLength, hint
   const noteId = `${id}-note`;
   const note = error ?? hint;
   return (
-    <div className={`field${error ? " field-error" : ""}`}>
-      <label className="field-label" htmlFor={id}>
-        {label}
-      </label>
-      <input
+    <Field data-invalid={Boolean(error)} data-disabled={disabled}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input
         id={id}
-        className="input"
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -38,11 +37,7 @@ export function TextField({ label, value, onChange, placeholder, maxLength, hint
         aria-describedby={note ? noteId : undefined}
         onChange={(event) => onChange(event.target.value)}
       />
-      {note && (
-        <span id={noteId} className="field-note" role={error ? "alert" : undefined}>
-          {note}
-        </span>
-      )}
-    </div>
+      {error ? <FieldError id={noteId}>{error}</FieldError> : hint && <FieldDescription id={noteId}>{hint}</FieldDescription>}
+    </Field>
   );
 }

@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { expect } from "@playwright/test";
 import { buildCatalog } from "../../designer/server/catalog";
 import type { CatalogJson } from "../../shared/patternCatalog";
-import { lastReport, openPhone, test } from "./phone";
+import { bootTarget, lastReport, openPhone, test } from "./phone";
 
 async function twoPatterns() {
   const catalog = await buildCatalog(resolve("../patterns"), "e2e");
@@ -27,12 +27,12 @@ test("new patterns sync to both boots without switching the running pattern", { 
   await expect(page.getByRole("button", { name: /Comet/ })).toHaveCount(0);
 
   publish(await twoPatterns());
-  for (const side of ["Left", "Right"]) {
-    await page.getByRole("tab", { name: side }).click();
+  for (const side of ["Left", "Right"] as const) {
+    await bootTarget(page, side).click();
     await expect(page.getByRole("button", { name: /Comet/ })).toBeEnabled();
     await expect(page.getByRole("button", { name: /Starfield/ })).toBeEnabled();
   }
-  await page.getByRole("tab", { name: "Both" }).click();
+  await bootTarget(page, "Both").click();
   await expect(running).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText(/Syncing patterns/)).toHaveCount(0);
 });

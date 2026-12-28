@@ -1,6 +1,7 @@
 /**
- * The remote's small component library. Everything here takes plain props and knows nothing
- * about boots or the store, so each piece has stories in Storybook (`bun run storybook`).
+ * Public controls for remote screens and stories. The shadcn sources in
+ * primitives/ supply behavior and styling. These compositions add boot-specific
+ * conventions like capture progress and labeled switches without reading the store.
  */
 
 export { Button, IconButton, ClearIcon, ChevronIcon, type ButtonProps, type ButtonVariant } from "./Button";

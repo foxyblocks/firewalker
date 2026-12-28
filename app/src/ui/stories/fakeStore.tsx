@@ -77,8 +77,7 @@ export function PhoneFrame({ store, children, tab = "boots" }: { store: BootsSto
   return (
     <div className="app story-phone">
       <div className="simulated">Simulated boots, not real ones</div>
-      <AppNavigation value={tab} onChange={() => undefined} />
-      <section className="app-content" id={`main-panel-${tab}`} role="tabpanel" aria-labelledby={`main-tab-${tab}`}>{children()}</section>
+      <AppNavigation value={tab} onChange={() => undefined}>{children()}</AppNavigation>
     </div>
   );
 }

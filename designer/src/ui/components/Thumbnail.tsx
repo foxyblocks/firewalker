@@ -4,12 +4,12 @@
 
 import { useEffect, useRef } from "react";
 
-import { topGeometry } from "../sim/bootGeometry";
-import { drawTopView } from "../sim/draw";
-import { FRAME_MS } from "../sim/simulation";
-import { RecipeEngine } from "../engine/engine";
-import { DEFAULT_STRIP } from "../engine/strip";
-import type { Recipe } from "../recipe/types";
+import { topGeometry } from "../../sim/bootGeometry";
+import { drawTopView } from "../../sim/draw";
+import { FRAME_MS } from "../../sim/simulation";
+import { RecipeEngine } from "../../engine/engine";
+import { DEFAULT_STRIP } from "../../engine/strip";
+import type { Recipe } from "../../recipe/types";
 
 const GEOMETRY = topGeometry(DEFAULT_STRIP);
 const FRAMES = 70;
@@ -27,8 +27,13 @@ export function Thumbnail({ recipe }: { recipe: Recipe }) {
     for (let f = 0; f < FRAMES; f++) {
       engine.update({ tiltFwd: 0.35, stomp: f === STOMP_FRAME, stompStrength: 0.8, audioLevel: 0.65, dt: FRAME_MS });
     }
-    drawTopView(canvas, engine.frame, GEOMETRY, false);
-    // Keyed on the recipe's content, because its identity changes on every library update.
+    // Redraw the same frame if the responsive card changes aspect ratio.
+    // Replaying the simulation is only necessary when the recipe changes.
+    const draw = () => drawTopView(canvas, engine.frame, GEOMETRY, "vertical");
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    return () => observer.disconnect();
   }, [key]);
 
   return <canvas ref={ref} className="thumbnail" aria-hidden="true" />;

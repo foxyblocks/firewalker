@@ -39,6 +39,11 @@ export async function openPair(page: Page) {
   await expect(page.getByRole("button", { name: /Rainbow pool L R/ })).toBeVisible();
 }
 
+/** The audio panel has its own Left/Right choice independent of the remote's target. */
+export function bootTarget(page: Page, name: "Both" | "Left" | "Right") {
+  return page.getByRole("radiogroup", { name: "What a tap controls" }).getByRole("radio", { name });
+}
+
 export async function openBoot(page: Page, side: "Left" | "Right") {
   await page.getByRole("tab", { name: "Boots" }).click();
   await page.getByRole("button", { name: new RegExp("^" + side + " .*Connected") }).click();
