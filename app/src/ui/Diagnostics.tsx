@@ -10,6 +10,7 @@
  * so bursts of notifications do not lose stomps or volume changes between renders.
  */
 
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/primitives/card";
 import { useEffect } from "react";
 import type { BootClient, BootState } from "../core/boot";
 import { patternDisplay } from "../core/patternNames";
@@ -45,41 +46,43 @@ export function Diagnostics({ client, name }: { client: BootClient; name: string
 
   return (
     <div className="stack">
-      <section className="panel debug-panel" aria-label="Debug output">
-        <h2 className="card-name">Debug output</h2>
-        {!online && <p className="help-text help-small">Waiting for this boot to reconnect.</p>}
+      <Card role="region" aria-label="Debug output">
+        <CardHeader>
+          <CardTitle role="heading" aria-level={2}>Debug output</CardTitle>
+          {!online && <CardDescription>Waiting for this boot to reconnect.</CardDescription>}
+        </CardHeader>
+        <CardContent className="grid gap-4">
+          <div className="debug-signal">
+            <div className="signal-heading"><span className="field-label">Tilt</span><span className="readout">{tilt.toFixed(2)}</span></div>
+            <TiltStrip tilt={tilt} />
+            <div className="strip-ends"><span>Heel down</span><span>Toe down</span></div>
+          </div>
 
-        <div className="debug-signal">
-          <div className="signal-heading"><span className="field-label">Tilt</span><span className="readout">{tilt.toFixed(2)}</span></div>
-          <TiltStrip tilt={tilt} />
-          <div className="strip-ends"><span>Heel down</span><span>Toe down</span></div>
-        </div>
+          <div className="debug-signal">
+            <span className="field-label">Stomp</span>
+            <StompHistory samples={state.motionHistory} live={online && Boolean(motion)} />
+          </div>
 
-        <div className="debug-signal">
-          <span className="field-label">Stomp</span>
-          <StompHistory samples={state.motionHistory} live={online && Boolean(motion)} />
-        </div>
+          <div className="debug-signal">
+            <span className="field-label">Audio volume</span>
+            <AudioLevelHistory samples={state.audioHistory} status={audioView.status} message={audioView.message} />
+          </div>
 
-        <div className="debug-signal">
-          <span className="field-label">Audio volume</span>
-          <AudioLevelHistory samples={state.audioHistory} status={audioView.status} message={audioView.message} />
-        </div>
+          <div className="debug-signal">
+            <span className="field-label">Audio waveform</span>
+            <AudioWaveform {...audioView} />
+          </div>
 
-        <div className="debug-signal">
-          <span className="field-label">Audio waveform</span>
-          <AudioWaveform {...audioView} />
-        </div>
-
-        {motion ? (
-          <FactTable tight label="Motion readings">
-            <Fact label="Accel" value={`${motion.accel.toFixed(2)} m/s²`} />
-            <Fact label="Gyro" value={`${motion.gyro.toFixed(2)} rad/s`} />
-            <Fact label="Angle" value={`${motion.angleDeg.toFixed(2)}°`} />
-            <Fact label="Last stomp strength" value={motion.strength.toFixed(2)} />
-          </FactTable>
-        ) : <p className="help-text help-small">Waiting for motion readings.</p>}
-
-      </section>
+          {motion ? (
+            <FactTable tight label="Motion readings">
+              <Fact label="Accel" value={`${motion.accel.toFixed(2)} m/s²`} />
+              <Fact label="Gyro" value={`${motion.gyro.toFixed(2)} rad/s`} />
+              <Fact label="Angle" value={`${motion.angleDeg.toFixed(2)}°`} />
+              <Fact label="Last stomp strength" value={motion.strength.toFixed(2)} />
+            </FactTable>
+          ) : <p className="help-text help-small">Waiting for motion readings.</p>}
+        </CardContent>
+      </Card>
 
       <section aria-label="Last reported settings">
         <div className="section-head">

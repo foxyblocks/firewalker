@@ -3,10 +3,10 @@
  * Only a selected boot reaches FindBoots/App; canceling leaves the saved boots alone.
  * The active flag also ignores a late picker result after the sheet was closed.
  */
+import { Bluetooth, Usb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FoundBoot, PickMethod, Transport } from "../transport/transport";
 import { Button } from "./components/Button";
-import { Icon } from "./components/Icon";
 import { Notice } from "./components/Notice";
 import { Sheet } from "./components/Sheet";
 
@@ -69,10 +69,10 @@ export function AddBootSheet({ transport, onChoose, onClose }: {
           <>
             <p className="help-text" role="status">Choose a boot over Bluetooth. Keep it powered on and nearby.</p>
             {found.map((boot) => (
-              <Button key={boot.deviceId} wide onClick={() => onChoose(boot)}>{boot.name}</Button>
+              <Button variant="outline" key={boot.deviceId} wide onClick={() => onChoose(boot)}>{boot.name}</Button>
             ))}
             {found.length === 0 && <p className="help-text">Looking for boots…</p>}
-            <button type="button" className="link" onClick={() => setScanning(false)}>‹ Connection options</button>
+            <Button variant="link" size="link" onClick={() => setScanning(false)}>‹ Connection options</Button>
           </>
         ) : (
           <>
@@ -80,13 +80,13 @@ export function AddBootSheet({ transport, onChoose, onClose }: {
             {(["usb", "bluetooth"] as const).map((method) => {
               const supported = transport.pickers.includes(method) || (method === "bluetooth" && transport.finding === "scan");
               return (
-                <button key={method} type="button" className="connection-option" disabled={!supported || picking !== undefined} onClick={() => void choose(method)}>
-                  <Icon name={method} size={24} />
-                  <span>
+                <Button key={method} variant="secondary" size="option" disabled={!supported || picking !== undefined} onClick={() => void choose(method)}>
+                  {method === "usb" ? <Usb data-icon="inline-start" /> : <Bluetooth data-icon="inline-start" />}
+                  <span className="grid gap-1">
                     <span className="card-name">{method === "usb" ? "USB" : "Bluetooth"}</span>
                     <span className="card-hint">{picking === method ? "Choose a boot in the picker…" : !supported ? "Not available on this device" : method === "usb" ? "Connect with a USB cable" : "Connect wirelessly"}</span>
                   </span>
-                </button>
+                </Button>
               );
             })}
           </>

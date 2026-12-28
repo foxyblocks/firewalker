@@ -1,16 +1,25 @@
-// The pattern list: every recipe in the repo's patterns/ folder plus this browser's drafts,
-// with create, open, duplicate, rename, download, import, and delete.
+/**
+ * Library screen for saved patterns and local drafts. PatternCard reports
+ * actions here, where the dialogs can check names against the whole library.
+ * DesignerWorkspace supplies the destination for opening a recipe.
+ */
 
 import { useRef, useState } from "react";
 
-import { navigate, useLibrary } from "./App";
-import { ConfirmDialog, NameDialog } from "./dialogs";
-import { Thumbnail } from "./Thumbnail";
-import { recipeToJson } from "../recipe/serialize";
-import { LAYER_SPECS, newLayer, withDefaults } from "../recipe/spec";
+import { Button } from "@/ui/components/primitives/button";
+import { Empty, EmptyDescription } from "@/ui/components/primitives/empty";
+import { Field, FieldLabel } from "@/ui/components/primitives/field";
+import { NativeSelect, NativeSelectOption } from "@/ui/components/primitives/native-select";
+import { Notice } from "@/ui/components/Notice";
+import { Import, Plus } from "lucide-react";
+import type { ScreenProps } from "./DesignerWorkspace";
+import { ConfirmDialog, NameDialog } from "./components/PatternDialogs";
+import { PatternCard } from "./components/PatternCard";
+import { download } from "./download";
+import { newLayer, withDefaults } from "../recipe/spec";
 import { RECIPE_FORMAT, RECIPE_VERSION, type Recipe } from "../recipe/types";
 import { nameProblem, validateRecipe } from "../recipe/validate";
-import type { PatternEntry, PatternStatus } from "../store/patterns";
+import type { PatternEntry } from "../store/patterns";
 
 type Dialog =
   | { kind: "new" }
@@ -18,16 +27,9 @@ type Dialog =
   | { kind: "delete"; entry: PatternEntry }
   | null;
 
-const STATUS_TEXT: Record<PatternStatus, string> = {
-  saved: "Saved",
-  changed: "Unsaved changes",
-  new: "Not saved yet",
-};
-
 const BLANK = "";
 
-export function PatternsScreen() {
-  const [library, state] = useLibrary();
+export function PatternsScreen({ library, state, navigate }: ScreenProps) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [startFrom, setStartFrom] = useState(BLANK);
   const [notice, setNotice] = useState<string | null>(null);
@@ -84,9 +86,9 @@ export function PatternsScreen() {
           </span>
         </div>
         <div className="topbar-actions">
-          <button type="button" className="button" onClick={() => importRef.current?.click()}>
-            Import
-          </button>
+          <Button size="toolbar" variant="outline" onClick={() => importRef.current?.click()}>
+            <Import data-icon="inline-start" /> Import
+          </Button>
           <input
             ref={importRef}
             type="file"
@@ -95,113 +97,54 @@ export function PatternsScreen() {
             hidden
             onChange={(event) => void importFiles(event.target.files)}
           />
-          <button type="button" className="button primary" onClick={() => setDialog({ kind: "new" })}>
-            New pattern
-          </button>
+          <Button size="toolbar" onClick={() => setDialog({ kind: "new" })}>
+            <Plus data-icon="inline-start" /> New pattern
+          </Button>
         </div>
       </header>
 
       {!state.loading && state.storageMode === "browser" && (
-        <p className="banner">
+        <Notice tone="warn">
           Your library stays in this browser on this device. Download recipes to back them up or move them to another computer.
-        </p>
+        </Notice>
       )}
       {!state.loading && state.storageMode === "unavailable" && (
-        <p className="banner">
+        <Notice tone="warn">
           The designer couldn't reach its dev server, so Save and Delete are off. Edits still keep as drafts in this
           browser. Run <code>bun run dev</code> in <code>designer/</code> to save to the repo.
-        </p>
+        </Notice>
       )}
       {state.broken.map((file) => (
-        <p key={file.name} className="banner bad">
+        <Notice key={file.name} tone="bad">
           <strong>patterns/{file.name}.json</strong> can't be opened: {file.errors.join(" ")}
-        </p>
+        </Notice>
       ))}
       {notice && (
-        <p className="banner" role="status">
-          {notice}{" "}
-          <button type="button" className="link" onClick={() => setNotice(null)}>
-            Dismiss
-          </button>
-        </p>
+        <Notice action={<Button size="compact" variant="link" onClick={() => setNotice(null)}>Dismiss</Button>}>
+          {notice}
+        </Notice>
       )}
 
       {state.entries.length === 0 && !state.loading ? (
-        <div className="empty">
-          <p>No patterns yet.</p>
-          <button type="button" className="button primary" onClick={() => setDialog({ kind: "new" })}>
-            New pattern
-          </button>
-        </div>
+        <Empty className="items-center">
+          <EmptyDescription>No patterns yet.</EmptyDescription>
+          <Button size="toolbar" onClick={() => setDialog({ kind: "new" })}>
+            <Plus data-icon="inline-start" /> New pattern
+          </Button>
+        </Empty>
       ) : (
         <ul className="cards">
           {state.entries.map((entry) => (
-            <li
-              key={entry.name}
-              className="card"
-              // The whole card opens the pattern, except its own buttons. The thumbnail is the
-              // keyboard's way in.
-              onClick={(event) => {
-                if (!(event.target as HTMLElement).closest("button, a, input, select")) {
-                  navigate({ screen: "design", name: entry.name });
-                }
-              }}
-            >
-              <button
-                type="button"
-                className="card-open"
-                onClick={() => navigate({ screen: "design", name: entry.name })}
-                aria-label={`Open ${entry.name}`}
-              >
-                <Thumbnail recipe={entry.recipe} />
-              </button>
-              <div className="card-body">
-                <div className="card-head">
-                  <h2>{entry.name}</h2>
-                  <span className={`badge ${entry.status}`}>{STATUS_TEXT[entry.status]}</span>
-                  {entry.builtIn && (
-                    <span className="badge built-in" title="Listed in patterns/built-ins.txt, so every boot ships with it">
-                      Built in
-                    </span>
-                  )}
-                </div>
-                {entry.savedAs && entry.savedAs !== entry.name && (
-                  <p className="quiet small">Renamed from {entry.savedAs}</p>
-                )}
-                <p className="card-description">{entry.recipe.description || <span className="quiet">No description</span>}</p>
-                <p className="chips">
-                  {entry.recipe.layers.map((layer, i) => (
-                    <span key={i} className={layer.enabled ? "chip" : "chip off"}>
-                      {layer.label || LAYER_SPECS[layer.type]?.title || layer.type}
-                    </span>
-                  ))}
-                </p>
-                {entry.problems.length > 0 && <p className="small bad">{entry.problems[0]}</p>}
-                {entry.conflict && (
-                  <p className="small bad">
-                    {entry.conflict === "changed" ? "The file changed on disk after this draft started." : "The file was deleted on disk after this draft started."}
-                  </p>
-                )}
-                <div className="card-actions">
-                  <button type="button" className="button small" onClick={() => navigate({ screen: "design", name: library.duplicate(entry.name) ?? entry.name })}>
-                    Duplicate
-                  </button>
-                  <button type="button" className="button small" onClick={() => setDialog({ kind: "rename", entry })}>
-                    Rename
-                  </button>
-                  <button type="button" className="button small" onClick={() => download(entry.recipe)}>
-                    Download
-                  </button>
-                  {entry.status === "changed" && (
-                    <button type="button" className="button small" onClick={() => library.discard(entry.name)}>
-                      Discard changes
-                    </button>
-                  )}
-                  <button type="button" className="button small danger-quiet" onClick={() => setDialog({ kind: "delete", entry })}>
-                    Delete
-                  </button>
-                </div>
-              </div>
+            <li key={entry.name}>
+              <PatternCard
+                entry={entry}
+                onOpen={() => navigate({ screen: "design", name: entry.name })}
+                onDuplicate={() => navigate({ screen: "design", name: library.duplicate(entry.name) ?? entry.name })}
+                onRename={() => setDialog({ kind: "rename", entry })}
+                onDownload={() => download(entry.recipe)}
+                onDiscard={() => library.discard(entry.name)}
+                onDelete={() => setDialog({ kind: "delete", entry })}
+              />
             </li>
           ))}
         </ul>
@@ -216,17 +159,17 @@ export function PatternsScreen() {
           onConfirm={create}
           onCancel={() => setDialog(null)}
         >
-          <label className="field">
-            <span className="field-label">Start from</span>
-            <select value={startFrom} onChange={(event) => setStartFrom(event.target.value)}>
-              <option value={BLANK}>Blank: one fill layer</option>
+          <Field>
+            <FieldLabel htmlFor="start-from">Start from</FieldLabel>
+            <NativeSelect className="w-full" id="start-from" value={startFrom} onChange={(event) => setStartFrom(event.target.value)}>
+              <NativeSelectOption value={BLANK}>Blank: one fill layer</NativeSelectOption>
               {state.entries.map((entry) => (
-                <option key={entry.name} value={entry.name}>
+                <NativeSelectOption key={entry.name} value={entry.name}>
                   A copy of {entry.name}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
-          </label>
+            </NativeSelect>
+          </Field>
         </NameDialog>
       )}
 
@@ -276,13 +219,4 @@ export function PatternsScreen() {
       )}
     </main>
   );
-}
-
-export function download(recipe: Recipe): void {
-  const url = URL.createObjectURL(new Blob([recipeToJson(recipe)], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${recipe.name}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
 }

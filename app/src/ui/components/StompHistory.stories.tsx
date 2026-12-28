@@ -1,3 +1,4 @@
+import { Card, CardContent } from "./primitives/card";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StompHistory } from "./StompHistory";
 
@@ -11,7 +12,7 @@ const meta = {
   title: "Components/StompHistory",
   component: StompHistory,
   args: { samples, live: true },
-  decorators: [(Story) => <div className="story-column panel"><Story /></div>],
+  decorators: [(Story) => <Card className="story-column"><CardContent><Story /></CardContent></Card>],
 } satisfies Meta<typeof StompHistory>;
 export default meta;
 type Story = StoryObj<typeof meta>;

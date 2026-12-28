@@ -13,6 +13,7 @@
  * and the boot drops it by itself if the phone goes away.
  */
 
+import { Button } from "./components/Button";
 import { useEffect } from "react";
 import type { BootClient } from "../core/boot";
 import type { StripSetting } from "../core/protocol";
@@ -101,13 +102,13 @@ function SliderCard({
       <div className="strip-card-head">
         <span className="card-name">{name}</span>
         <div className="stepper">
-          <button type="button" className="step-button" disabled={disabled} aria-label={`${name} down one`} onClick={() => step(-1)}>
+          <Button variant="outline" size="step" disabled={disabled} aria-label={`${name} down one`} onClick={() => step(-1)}>
             −
-          </button>
+          </Button>
           <span className="strip-number">{value}</span>
-          <button type="button" className="step-button" disabled={disabled} aria-label={`${name} up one`} onClick={() => step(1)}>
+          <Button variant="outline" size="step" disabled={disabled} aria-label={`${name} up one`} onClick={() => step(1)}>
             +
-          </button>
+          </Button>
         </div>
       </div>
       <PixelSlider

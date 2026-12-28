@@ -1,12 +1,13 @@
 /**
- * Shared bottom sheet for connection picking, naming, and one boot's calibration. A native
- * modal dialog keeps focus inside the sheet and makes the app behind it inert.
- * The browser puts it above the page, so it can stay inside the remote's theme.
- * The caller owns whether closing is allowed, so an active capture cannot lose its
- * result through Escape, the backdrop, or either close button.
+ * The remote mounts one shadcn sheet per active task. Callers own its lifetime
+ * so closing also stops scans and strip previews. Route every dismissal through
+ * the same guard to keep the user in the sheet until a pose capture finishes.
  */
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button, ClearIcon, IconButton } from "./Button";
+import {
+  Sheet as Root, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetFooter,
+} from "./primitives/sheet";
 
 export function Sheet({ title, children, onClose, closeDisabled = false, closeLabel = "Close" }: {
   title: string;
@@ -15,44 +16,34 @@ export function Sheet({ title, children, onClose, closeDisabled = false, closeLa
   closeDisabled?: boolean;
   closeLabel?: string;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const previous = document.activeElement;
-    const element = dialog.current;
-    element?.showModal();
-    // React's input autofocus can run before the dialog is open. Focus
-    // the first editable field after opening so Rename is ready for typing.
-    element?.querySelector<HTMLElement>('input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled])')?.focus();
-    return () => {
-      element?.close();
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
-    };
-  }, []);
+  // The opener lives on the previous screen outside this Radix root. Remember
+  // it before the portal mounts, including when Rename autofocuses its input.
+  const opener = useRef(document.activeElement);
 
   return (
-    <dialog
-      ref={dialog}
-      className="sheet-dialog"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!closeDisabled) onClose();
-      }}
-      onClick={(event) => {
-        if (event.target !== event.currentTarget || closeDisabled) return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
-      }}
-    >
-      <header className="sheet-header">
-        <h2 id={titleId} className="screen-title">{title}</h2>
-        <IconButton icon={<ClearIcon />} label={`Close ${title.toLowerCase()}`} disabled={closeDisabled} onClick={onClose} />
-      </header>
-      <div className="sheet-content">{children}</div>
-      <footer className="sheet-footer">
-        <Button wide disabled={closeDisabled} onClick={onClose}>{closeLabel}</Button>
-      </footer>
-    </dialog>
+    <Root open onOpenChange={(open) => { if (!open && !closeDisabled) onClose(); }}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus();
+        }}
+      >
+        <SheetHeader className="flex-row items-center justify-between gap-3 pt-3 pr-3 pb-2">
+          <SheetTitle>{title}</SheetTitle>
+          <SheetClose asChild>
+            <IconButton icon={<ClearIcon />} label={`Close ${title.toLowerCase()}`} disabled={closeDisabled} />
+          </SheetClose>
+        </SheetHeader>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pt-2 pb-4">{children}</div>
+        <SheetFooter>
+          <SheetClose asChild>
+            <Button variant="outline" wide disabled={closeDisabled}>{closeLabel}</Button>
+          </SheetClose>
+        </SheetFooter>
+      </SheetContent>
+    </Root>
   );
 }

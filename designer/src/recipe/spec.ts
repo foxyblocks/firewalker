@@ -78,7 +78,7 @@ export const SOURCE_HELP: Record<Source, string> = {
   stompStrength: "How hard the latest stomp hit. Holds until the next one.",
   stompFade: "Max at a stomp, falling back to min over the fade time.",
   wave: "A smooth loop between min and max.",
-  audioLevel: "Follows the audio meter above the boot. Min in silence or when stopped, max at full level. Choose a source and click Listen.",
+  audioLevel: "Follows the meter in the Audio tab. Min in silence or when stopped, max at full level. Choose a source and click Listen.",
 };
 
 // Limits for the extra numbers a binding carries.

@@ -5,7 +5,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect } from "react";
-import { within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 import { App } from "./App";
 import { BootDetail } from "./BootDetail";
 import { FindBoots } from "./FindBoots";
@@ -54,6 +54,23 @@ export const BootAllPosesSaved: Story = {
   loaders: [() => fakeStore({ left: { heelDeg: -22.5, toeDeg: 41 } })],
   render: detail((fake) => fake.left),
   play: async ({ canvas, userEvent }) => { await userEvent.click(await canvas.findByRole("button", { name: /^Poses/ })); },
+};
+
+/** Rename opens ready to type, then Escape returns focus to the same boot. */
+export const BootRename: Story = {
+  name: "Boot detail · Rename",
+  loaders: [() => fakeStore()],
+  render: detail((fake) => fake.left),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const rename = await canvas.findByRole("button", { name: "Rename" });
+    await userEvent.click(rename);
+    const field = await body.findByRole("textbox", { name: "Boot name" });
+    await expect(field).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(rename).toHaveFocus());
+    await userEvent.click(rename);
+  },
 };
 
 /** Right has nothing saved yet, so its pose sheet starts at neutral. */

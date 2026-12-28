@@ -9,6 +9,7 @@
  * keeps a drag from being overwritten by an older reading.
  */
 
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/primitives/collapsible";
 import { useEffect, useState } from "react";
 import type { BootsStore, Side } from "../core/boots";
 import { AUDIO_PROTOCOL_VERSION } from "../core/protocol";
@@ -70,88 +71,81 @@ export function AudioPanel({ store }: { store: BootsStore }) {
             : `${sensitivity}%`;
 
   return (
-    <section className={`audio-panel${open ? " audio-panel-open" : ""}`} aria-label="Audio">
-      <button
-        type="button"
-        className="audio-panel-head"
-        aria-expanded={open}
-        aria-controls="audio-panel-body"
-        onClick={() => setOpen((shown) => !shown)}
-      >
+    <Collapsible open={open} onOpenChange={setOpen} className="audio-panel" role="region" aria-label="Audio">
+      <CollapsibleTrigger className="audio-panel-head">
         <span className="section-label">Audio</span>
         <span className="audio-panel-summary">
           {shared && <span className="audio-panel-who">{name} mic</span>}
           <span className="readout">{summary}</span>
-          <ChevronIcon open={open} />
+          <ChevronIcon className="chevron" />
         </span>
-      </button>
+      </CollapsibleTrigger>
 
-      {open && (
-        <div id="audio-panel-body" className="audio-panel-body">
-          {shared && (
-            <Segmented<Side>
-              label="Which boot's microphone"
-              kind="choice"
-              value={side}
-              disabled={busy}
-              onChange={(next) => {
-                setPicked(next);
-              }}
-              options={sides.map((candidate) => ({
-                value: candidate,
-                label: store.displayName(candidate),
-                lead: <LinkDot link={store.client(candidate)?.getState().link} />,
-                dimmed: !online(candidate),
-              }))}
-            />
-          )}
-          {!isOnline ? (
-            <Notice>Waiting for {name} to reconnect.</Notice>
-          ) : !supported ? (
-            <Notice tone="warn">Update {name}'s firmware to tune its microphone.</Notice>
-          ) : !audio ? (
-            <Notice>Reading {name}'s microphone settings.</Notice>
-          ) : !audio.ready ? (
-            <Notice tone="warn">{name}'s microphone capture is unavailable. Check the boot, then reconnect.</Notice>
-          ) : (
-            <>
-              <div className="audio-slider">
-                <div className="section-head">
-                  <span className="field-label">Sensitivity</span>
-                  <span className="readout">{sensitivity}%</span>
-                </div>
-                <PixelSlider
-                  label={`${name} audio sensitivity`}
-                  value={sensitivity ?? 0}
-                  min={0}
-                  max={100}
-                  disabled={measuring}
-                  onStart={() => client?.setDragging(true)}
-                  onChange={(value) => client?.setAudioSensitivity(value)}
-                  onEnd={() => client?.setDragging(false)}
-                />
+      <CollapsibleContent className="audio-panel-body">
+        {shared && (
+          <Segmented<Side>
+            label="Which boot's microphone"
+            kind="choice"
+            size="compact"
+            value={side}
+            disabled={busy}
+            onChange={(next) => {
+              setPicked(next);
+            }}
+            options={sides.map((candidate) => ({
+              value: candidate,
+              label: store.displayName(candidate),
+              lead: <LinkDot link={store.client(candidate)?.getState().link} />,
+              dimmed: !online(candidate),
+            }))}
+          />
+        )}
+        {!isOnline ? (
+          <Notice>Waiting for {name} to reconnect.</Notice>
+        ) : !supported ? (
+          <Notice tone="warn">Update {name}'s firmware to tune its microphone.</Notice>
+        ) : !audio ? (
+          <Notice>Reading {name}'s microphone settings.</Notice>
+        ) : !audio.ready ? (
+          <Notice tone="warn">{name}'s microphone capture is unavailable. Check the boot, then reconnect.</Notice>
+        ) : (
+          <>
+            <div className="audio-slider">
+              <div className="section-head">
+                <span className="field-label">Sensitivity</span>
+                <span className="readout">{sensitivity}%</span>
               </div>
-              <div className="audio-quiet">
-                <Button className="button-compact" busy={measuring} onClick={() => void calibrate()}>
-                  {measuring ? "Measuring" : "Calibrate quiet"}
-                </Button>
-                <span className="audio-quiet-notes">
-                  <span className="help-text help-small">Pause music, hold still.</span>
-                  <span className={`save-line${state?.status?.saveFailed ? " save-failed" : ""}`}>
-                    {state?.status?.saveFailed
-                      ? `Not saved on ${name}`
-                      : audio.saved
-                        ? `Quiet ${formatFloor(audio.noiseFloor)}, saved`
-                        : "Saving"}
-                  </span>
+              <PixelSlider
+                label={`${name} audio sensitivity`}
+                value={sensitivity ?? 0}
+                min={0}
+                max={100}
+                disabled={measuring}
+                onStart={() => client?.setDragging(true)}
+                onChange={(value) => client?.setAudioSensitivity(value)}
+                onEnd={() => client?.setDragging(false)}
+              />
+            </div>
+            <div className="audio-quiet">
+              <Button variant="outline" size="sm" busy={measuring} onClick={() => void calibrate()}>
+                {measuring ? "Measuring" : "Calibrate quiet"}
+              </Button>
+              <span className="audio-quiet-notes">
+                <span className="help-text help-small">Pause music, hold still.</span>
+                <span className={`save-line${state?.status?.saveFailed ? " save-failed" : ""}`}>
+                  {state?.status?.saveFailed
+                    ? `Not saved on ${name}`
+                    : audio.saved
+                      ? `Quiet ${formatFloor(audio.noiseFloor)}, saved`
+                      : "Saving"}
                 </span>
-              </div>
-            </>
-          )}
-          {result && result.side === side && <Notice tone={result.tone}>{result.text}</Notice>}
-        </div>
-      )}
-    </section>
+              </span>
+            </div>
+          </>
+        )}
+        {result && result.side === side && <Notice tone={result.tone}>{result.text}</Notice>}
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

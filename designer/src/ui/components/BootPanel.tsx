@@ -4,15 +4,17 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 
-import { useBoots } from "./App";
-import type { ConnectedBoot } from "../boot/connections";
-import { describeHolder } from "../boot/portHolders";
-import type { Recipe } from "../recipe/types";
+import { Button } from "@/ui/components/primitives/button";
+import { Badge } from "@/ui/components/primitives/badge";
+import { Notice } from "@/ui/components/Notice";
+import { X } from "lucide-react";
+import type { ConnectedBoot, DesignerBoots } from "../../boot/connections";
+import { describeHolder } from "../../boot/portHolders";
+import type { Recipe } from "../../recipe/types";
 
 const METHOD_LABEL = { usb: "Connect over USB", bluetooth: "Connect over Bluetooth" } as const;
 
-export function BootPanel({ recipe, canSend, onClose }: { recipe: Recipe; canSend: boolean; onClose: () => void }) {
-  const boots = useBoots();
+export function BootPanel({ boots, recipe, canSend, onClose }: { boots: DesignerBoots; recipe: Recipe; canSend: boolean; onClose: () => void }) {
   const state = useSyncExternalStore(boots.subscribe, boots.getSnapshot);
 
   useEffect(() => {
@@ -25,25 +27,25 @@ export function BootPanel({ recipe, canSend, onClose }: { recipe: Recipe; canSen
         <strong>Send to boot</strong>
         <div className="boot-panel-actions">
           {state.pickers.map((method) => (
-            <button key={method} type="button" className="button small" disabled={state.connecting} onClick={() => void boots.connect(method)}>
+            <Button key={method} variant="outline" size="compact" disabled={state.connecting} onClick={() => void boots.connect(method)}>
               {METHOD_LABEL[method]}
-            </button>
+            </Button>
           ))}
-          <button type="button" className="link" onClick={onClose}>
+          <Button variant="link" size="compact" onClick={onClose}>
             Close
-          </button>
+          </Button>
         </div>
       </div>
 
-      {state.error && <p className="small bad">{state.error}</p>}
-      {state.hint && <p className="small">{state.hint}</p>}
+      {state.error && <Notice tone="bad">{state.error}</Notice>}
+      {state.hint && <Notice>{state.hint}</Notice>}
       {state.holders.map((holder) => (
         <p key={`${holder.pid} ${holder.port}`} className="boot-holder small">
           <span>{describeHolder(holder)}</span>
           {holder.canFree && (
-            <button type="button" className="button small" disabled={state.freeing !== null} onClick={() => void boots.free(holder)}>
+            <Button variant="outline" size="compact" disabled={state.freeing !== null} onClick={() => void boots.free(holder)}>
               {state.freeing === holder.pid ? "Closing…" : "Free it"}
-            </button>
+            </Button>
           )}
         </p>
       ))}
@@ -54,31 +56,29 @@ export function BootPanel({ recipe, canSend, onClose }: { recipe: Recipe; canSen
 
       <ul className="boot-list">
         {state.boots.map((boot) => (
-          <BootRow key={boot.deviceId} boot={boot} recipe={recipe} canSend={canSend} />
+          <BootRow boots={boots} key={boot.deviceId} boot={boot} recipe={recipe} canSend={canSend} />
         ))}
       </ul>
     </section>
   );
 }
 
-function BootRow({ boot, recipe, canSend }: { boot: ConnectedBoot; recipe: Recipe; canSend: boolean }) {
-  const boots = useBoots();
+function BootRow({ boots, boot, recipe, canSend }: { boots: DesignerBoots; boot: ConnectedBoot; recipe: Recipe; canSend: boolean }) {
   return (
     <li className="boot-row">
       <div className="boot-row-main">
         <strong>{boot.name}</strong>
-        <button
-          type="button"
-          className="button small primary"
+        <Button
+          size="compact"
           disabled={boot.sending || !canSend}
           title={canSend ? undefined : "Fix the problems above first"}
           onClick={() => void boots.send(boot.deviceId, recipe)}
         >
           {boot.sending ? "Sending…" : `Send ${recipe.name}`}
-        </button>
-        <button type="button" className="button small" disabled={boot.sending} onClick={() => void (boot.paused ? boots.reconnect(boot.deviceId) : boots.disconnect(boot.deviceId)).catch(() => undefined)}>
+        </Button>
+        <Button variant="outline" size="compact" disabled={boot.sending} onClick={() => void (boot.paused ? boots.reconnect(boot.deviceId) : boots.disconnect(boot.deviceId)).catch(() => undefined)}>
           {boot.paused ? "Reconnect" : "Disconnect"}
-        </button>
+        </Button>
         {boot.activity && <span className={boot.failed ? "small bad" : "quiet small"}>{boot.activity}</span>}
       </div>
       {boot.uploads && boot.slots !== null && (
@@ -88,17 +88,17 @@ function BootRow({ boot, recipe, canSend }: { boot: ConnectedBoot; recipe: Recip
             {boot.uploads.length > 0 ? ":" : ""}
           </span>
           {boot.uploads.map((name) => (
-            <span key={name} className="chip">
+            <Badge key={name} variant="layer">
               {name}{" "}
-              <button
-                type="button"
-                className="link"
+              <Button
+                size="swatch"
+                variant="subtle"
                 aria-label={`Delete ${name} from ${boot.name}`}
                 onClick={() => void boots.deleteUpload(boot.deviceId, name)}
               >
-                ×
-              </button>
-            </span>
+                <X />
+              </Button>
+            </Badge>
           ))}
         </div>
       )}

@@ -305,7 +305,7 @@ export class Simulation {
       impactStrength: this.impactStrength,
     };
     applyBootBrightness(this.engine.frame, this.bootBrightness, this.shownFrame);
-    drawTopView(this.canvases.top, this.shownFrame, this.top);
+    drawTopView(this.canvases.top, this.shownFrame, this.top, "horizontal");
     drawSideView(this.canvases.side, this.shownFrame, this.side, pose);
     drawStripView(this.canvases.strip, this.shownFrame, this.layout);
   }

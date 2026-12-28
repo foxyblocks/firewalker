@@ -1,8 +1,261 @@
-/* Document sizing is shared; each tool owns its controls inside its surface. */
-html, body, #root {
-  height: 100%;
-  margin: 0;
-  background: #0b0a09;
+/*
+ * Firewalker's shadcn theme. The desktop app, standalone designer, Capacitor and Storybook all
+ * import this file. Put tokens on the document so Radix portals inherit them
+ * too. Load Tailwind without Preflight so resets stay inside Firewalker surfaces
+ * and their portals, including in the Storybook iframe.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@source "./**/*.tsx";
+@source "../../../designer/src/ui/**/*.tsx";
+@source "../desktop/stories/**/*.tsx";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline static {
+  --font-sans: var(--body-font);
+  --font-mono: var(--body-font);
+  --font-heading: var(--display-font);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-pressed: var(--primary-pressed);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-faint: var(--faint);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --radius-xs: calc(var(--radius) - 8px);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
 }
-body { overflow: hidden; }
-* { box-sizing: border-box; }
+
+/* Daylight uses the warm paper and charcoal from the night palette with
+ * stronger text colors for signals that need to read against a light card. */
+:root {
+  color-scheme: light;
+  --body-font: "Spline Sans Mono Variable", ui-monospace, Menlo, monospace;
+  --display-font: "Big Shoulders Display Variable", "Arial Narrow", sans-serif;
+  --radius: 14px;
+  /* The simulator draws emitted light additively, including in Daylight. */
+  --led-backdrop: #0b0a09;
+  --led-caption: #a79d90;
+  --background: #f4ede2;
+  --foreground: #151311;
+  --card: #fffaf3;
+  --sidebar: #fffaf3;
+  --sidebar-accent: #f1dfcc;
+  --sidebar-accent-border: #d7b698;
+  --muted: #eae0d3;
+  --muted-foreground: #675c50;
+  --faint: #817362;
+  --primary: #b63b00;
+  --primary-foreground: #fffaf3;
+  --primary-pressed: #942f00;
+  --border: #d6c8b8;
+  --destructive: #b62821;
+  --success: #157440;
+  --warning: #925400;
+  --chart-4: #2553bb;
+  --chart-5: #7435b5;
+}
+
+/* Both app builds set .dark in index.html. Storybook can preview either palette. */
+.dark {
+  color-scheme: dark;
+  --background: var(--led-backdrop);
+  --foreground: #f4ede2;
+  --card: #151311;
+  --sidebar: #100e0c;
+  --sidebar-accent: #262019;
+  --sidebar-accent-border: #4b3423;
+  --muted: #1d1a17;
+  --muted-foreground: #a79d90;
+  --faint: #6f675e;
+  --primary: #ff6a1f;
+  --primary-foreground: #0b0a09;
+  --primary-pressed: #ff8440;
+  --border: #2e2a25;
+  --destructive: #ff6257;
+  --success: #63d48c;
+  --warning: #ffb52e;
+  --chart-4: #3d7dff;
+  --chart-5: #a64dff;
+}
+
+/* Resolve these aliases at each theme boundary so a nested preview gets
+ * its own foregrounds, focus ring and selected state. */
+:root, .dark {
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: color-mix(in srgb, var(--primary) 16%, transparent);
+  --accent-foreground: var(--foreground);
+  --destructive-foreground: var(--background);
+  --success-foreground: var(--background);
+  --warning-foreground: var(--background);
+  --input: var(--border);
+  --ring: var(--primary);
+  --chart-1: var(--primary);
+  --chart-2: var(--success);
+  --chart-3: var(--warning);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --surface: var(--muted);
+  --surface-foreground: var(--foreground);
+}
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    margin: 0;
+    background: var(--background);
+  }
+
+  body { overflow: hidden; }
+  * { box-sizing: border-box; }
+
+  :where(.remote-surface, .remote-story, .designer-surface,
+    [data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    --gap: 16px;
+    color: var(--foreground);
+    font: 14px/1.4 var(--body-font);
+    -webkit-text-size-adjust: 100%;
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border: 0 solid var(--border);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :where(button, input, textarea, select) {
+      padding: 0;
+      background: transparent;
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; touch-action: manipulation; }
+    button:disabled { cursor: default; opacity: 0.45; }
+    :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+    :where(h1, h2, h3, p, ol, ul, figure, dl, dd) { margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+  }
+
+  :where(.remote-surface, [data-slot="sheet-content"]) {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Portal roots sit outside the surface and need their own border reset. */
+  :where([data-slot="sheet-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    border: 0 solid var(--border);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where([data-slot$="-overlay"], [data-slot$="-content"]) {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* One visual language for tab targets and single-choice buttons. The
+ * selected state comes from Radix, which uses active for tabs and checked for radios. */
+@utility segment {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+
+  &:is([data-state="active"], [data-state="checked"]) {
+    border-color: var(--primary);
+    background: var(--accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+}
+
+/* The visual pill sits inside a 44px tap area. */
+@utility main-pill {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  min-height: 44px;
+  gap: 5px;
+  padding: 0 10px;
+  font: 600 11.5px/1.4 var(--body-font);
+  letter-spacing: normal;
+  text-transform: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 4px 0;
+    z-index: -1;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--card);
+  }
+
+  &[data-state="active"]::before {
+    border-color: var(--primary);
+    background: var(--accent);
+  }
+}
+
+@utility simulator-tab {
+  min-height: 42px;
+  border-radius: var(--radius-xs);
+  font: 500 13px/1.4 var(--body-font);
+  letter-spacing: normal;
+  text-transform: none;
+
+  svg { width: 16px; height: 16px; }
+  &:hover { color: var(--foreground); }
+  &[data-state="active"] { background: var(--accent); color: var(--primary); }
+}

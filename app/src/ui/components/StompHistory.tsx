@@ -25,7 +25,7 @@ export function StompHistory({ samples, live = true }: { samples: readonly Motio
         <line className="waveform-axis" x1={PAD} x2={WIDTH - PAD} y1={y(9.81)} y2={y(9.81)} />
         {stomps.map((point, index) => <line key={`${point.time}-${index}`} className="stomp-marker" x1={x(point.time)} x2={x(point.time)} y1={PAD} y2={HEIGHT - PAD} />)}
         {readings.length > 1 && <polyline className="waveform-line" points={points} />}
-        {last && <circle cx={x(last.time)} cy={y(last.peak)} r="2" fill="var(--ember)" />}
+        {last && <circle cx={x(last.time)} cy={y(last.peak)} r="2" fill="var(--chart-1)" />}
         <text className="history-scale" x={WIDTH - PAD} y="12" textAnchor="end">{ceiling}</text>
         <text className="history-scale" x={WIDTH - PAD} y={HEIGHT - PAD} textAnchor="end">0</text>
       </svg>

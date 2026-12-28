@@ -4,6 +4,7 @@
  * imports keep working.
  */
 
+import { Badge } from "./components/primitives/badge";
 import type { Side } from "../core/boots";
 import type { LinkState } from "../core/boot";
 
@@ -37,7 +38,7 @@ export function linkWords(link: LinkState | undefined): string {
 }
 
 export function SideBadge({ side }: { side: Side }) {
-  return <span className="badge">{side === "left" ? "L" : "R"}</span>;
+  return <Badge variant="marker">{side === "left" ? "L" : "R"}</Badge>;
 }
 
 /** Joins boot names for a sentence, such as "Left and Right". */
