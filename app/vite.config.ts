@@ -24,5 +24,16 @@ export default defineConfig(({ mode }) => ({
   },
   // The desktop app imports the designer and shared/ from outside app/.
   server: { host: "localhost", port: 5173, strictPort: true, fs: { allow: [".."] } },
-  test: { environment: "node", globals: true },
+  test: {
+    environment: "node",
+    globals: true,
+    coverage: {
+      // Count untouched screens too, so adding an untested feature shows up in the report.
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["**/*.test.ts", "**/*.stories.tsx", "**/stories/**", "**/*.d.ts"],
+      provider: "istanbul",
+      // e2e/report.ts combines this with the WebKit journeys after both suites pass.
+      reporter: [["json", { file: "vitest.json" }]],
+    },
+  },
 }));

@@ -115,6 +115,97 @@ bun run storybook        # component and screen stories, http://localhost:6006
 bun run build-storybook  # static Storybook in storybook-static/
 ```
 
+## Automated checks
+
+Run these from `app/` after the worktree setup above. None requires a connected boot,
+an iPhone, or a developer membership.
+
+```bash
+bun run test                         # Vitest logic and protocol tests
+bun run playwright install webkit    # once per Playwright version on a Mac
+bun run test:e2e                     # all 15 phone journeys at both sizes
+bun run test:e2e --grep @p0          # eight essential journeys
+bun run test:e2e --grep @p1          # seven configuration and recovery journeys
+bun run coverage                     # Vitest + both WebKit sizes, one HTML report
+```
+
+On Linux, install the browser and system dependencies with
+`bun run playwright install --with-deps webkit`. Playwright builds the remote-only
+bundle and serves it on port 5197. Each test gets fresh pretend boots at 375 × 667
+and 430 × 932. Use `--project=small` or `--project=large` to run one size.
+
+| Suite | What it checks |
+| --- | --- |
+| [Remote](e2e/remote.e2e.ts) | Discover and label boots, target Both or one side, drag brightness, restore power, handle an offline boot and a failed save |
+| [Configuration](e2e/configuration.e2e.ts) | Brightness cap, successful and failed pose captures, strip layout, microphone tuning and older firmware |
+| [Pattern sync](e2e/sync.e2e.ts) | Deliver a catalog while another pattern runs, handle a full boot and keep controls working |
+
+The browser tests use the regular remote and its command queues. The pretend boots
+answer those commands in memory. Sync tests serve a small catalog compiled from the
+repo's recipes. The other tests simulate an unavailable catalog.
+
+Open `coverage/index.html` to see which lines and branches ran across both Vitest
+and WebKit. The report covers `app/src`, including untouched files, and excludes
+tests, Storybook, and type declarations. It measures the remote separately from
+the Swift shell, firmware, shared library and designer. Only the coverage command
+adds counters to a separate bundle under `output/coverage-phone/`.
+
+On pull requests and pushes to `main`, open the Test workflow's run summary for
+coverage by area. Follow **Download the coverage report** to get the
+`remote-coverage` artifact, unzip it and open `index.html`. The same table is
+available locally in `coverage/summary.md`. For a failed browser journey,
+open its `trace.zip` from `output/playwright/` or the `remote-failure-traces` artifact
+with `bun run playwright show-trace <path-to-trace.zip>`.
+
+### Local iOS smoke test
+
+CI builds the iPhone web bundle and runs the phone journeys in WebKit. For changes
+to the packaged app, run `bun run test:ios` from `app/` **after the other checks
+pass**. This is a local check for changes such as startup, Capacitor plugins,
+bundled assets or boot discovery. It needs a Mac, Xcode and an installed iOS
+Simulator runtime.
+
+The [smoke test](ios/App/AppUITests/RemoteSmokeTests.swift) syncs Capacitor,
+builds and launches the app on a temporary iPhone simulator, opens Add, chooses
+Bluetooth and checks that both pretend boots appear. The script removes the
+temporary simulator on exit and leaves existing simulators alone.
+
+### Test speed
+
+The Test workflow updates one performance comment on each same-repository pull
+request. The Actions summary and `test-speed-v2` download are available on forks
+too. The two-minute target is advisory. Green means under 90 seconds, yellow
+means 90–120 seconds, and red means over two minutes.
+
+- **All jobs** measures elapsed time from the first test job starting to the last
+  finishing, including setup and builds. Reporting and queue time before the
+  first job starts are excluded. Cumulative time adds the five suite steps, so
+  simultaneous tests can contribute more than once.
+- **Main median** uses up to five recent successful pushes to `main` with matching
+  speed artifacts. A dash means there is no comparison or no measurable change.
+  The report also tracks the share of up to 20 recent successful PR runs that
+  met the two-minute target. The goal is 95%.
+- **Slowest tests** lists the five longest Vitest and Playwright cases, plus up
+  to five other regressions. An increase must reach both 20% and one second for
+  individual tests, or 20% and five seconds for suites and jobs, to get a warning.
+  The download includes individual timings in `speed.json`.
+
+Run `python3 -m unittest discover -s tools/ci` from the repo root to check the
+report logic without GitHub or a simulator.
+
+### Physical checks before a release
+
+Use the installed iPhone app and both powered boots. These checks cover the radio,
+the physical sensors and the lights that the automated tests simulate.
+
+- Confirm Bluetooth permission, discovery, labels and real Blink identification.
+- Change patterns, brightness and power on one boot and on both. Check the strips.
+- Power-cycle one boot. Check the other stays responsive, then verify reconnection and saved settings.
+- Lock and unlock the phone, then quit and relaunch the app with internet access off and Bluetooth on.
+- Check tilt, stomps and microphone response on the boots.
+
+## Trying the remote
+
 ### Theme and controls
 
 Open [Theme → Firewalker → Overview](http://localhost:6006/?path=/story/theme-firewalker--overview)

@@ -107,6 +107,14 @@ adapter. Over SWD, `pio run -t upload` also recovers a board whatever it's runni
   and Codex. Keep shared instructions, skills, and commands in one place; use
   symlinks or thin platform-specific config files where each app requires them.
 - Small, verifiable steps; build after meaningful changes.
+- Run the iOS Simulator smoke test locally on a Mac when a change could affect
+  the packaged iPhone app, such as native startup, Capacitor plugins, bundled
+  assets, or boot discovery. Run it **last**, after the other relevant builds
+  and tests pass, including `bun run --cwd app coverage` for remote changes.
+  From the repo root, run `bun run --cwd app test:ios`. It creates a temporary
+  simulator and uses pretend boots. CI covers the web bundle and WebKit journeys.
+  Skip the simulator for unrelated changes. If a needed smoke test can't run,
+  explain what blocked it in your final response.
 - Hardware smoke tests are verified via serial / eyeball, not unit tests. A successful
   upload doesn't verify the LED signal, so check changes to the strip driver on the real
   strip. Use TDD (`/tdd`) for pure logic (the `pio test -e native` env exists for this —
