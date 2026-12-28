@@ -9,6 +9,20 @@ connections, and upload progress are shared: connect once, edit a recipe, send i
 switch back to Remote. Recipe uploads finish before queued remote commands are sent.
 The designer also works without any boots connected.
 
+## Mobile Designer preview
+
+On a PR preview deployment, append `?boot=fake&paired=1&mobile=designer` to the site URL.
+For local testing run `bun run --cwd app dev` and [open the phone preview](http://localhost:5173/?boot=fake&paired=1&mobile=designer).
+Only development and PR builds include this editor. It requires simulated boots.
+
+Open **Comet** to try the layer stack. Motion, Audio and Stomp sit beside the
+simulation so you can watch the boot while adjusting a layer. Tap the boot to
+expand it. Select **Live** and confirm a target to send edits automatically,
+or use **Send once** to stay in Simulation. Remote lists the resulting copy
+as **My comet**. Leaving the editor stops live updates. Drafts survive tab
+changes and clear on reload. Run `bun run --cwd app test:designer` to check
+the preview in WebKit at both phone sizes.
+
 ## Desktop and hosted app
 
 Live app: [Firewalker](https://firewalker.vercel.app/) (Vercel sign-in required).

@@ -1,0 +1,924 @@
+/* Integrated preview. Only this opt-in build adds Designer to the phone
+   shell. The real remote, calibration sheets and device list keep their CSS. */
+.mp-integration {
+  height: 100dvh;
+  background: var(--background);
+}
+.mp-integration .app-header {
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.mp-integration .app-header .wordmark {
+  font-size: 22px;
+}
+.mp-integration .app-header [role="tab"] {
+  padding-inline: 9px;
+}
+.mp-integration .app-header [role="tab"] svg {
+  display: none;
+}
+.mp-integration .app {
+  container-type: inline-size;
+}
+@container (width < 360px) {
+  .mp-integration .app-header .wordmark {
+    font-size: 18px;
+  }
+  .mp-integration .app-header [role="tab"] {
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+}
+.mp-library .screen-title {
+  margin-top: 5px;
+}
+.mp-library > p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin: 8px 0 16px;
+}
+.mp-library > button {
+  margin-bottom: 9px;
+  padding: 10px 12px;
+}
+.mp-thumb {
+  display: block;
+  position: relative;
+  background: var(--led-backdrop);
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  width: 52px;
+  height: 74px;
+  flex: none;
+}
+.mp-thumb canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.mp-card-copy {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.mp-card-copy strong {
+  font: 700 21px/1.1 var(--display-font);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.mp-card-copy span {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.mp-phone {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  font: 14px/1.4 var(--body-font);
+  font-variant-numeric: tabular-nums;
+  container-type: size;
+}
+.mp-phone *,
+.mp-dialog * {
+  -webkit-tap-highlight-color: transparent;
+}
+.mp-phone button,
+.mp-dialog button {
+  touch-action: manipulation;
+}
+.mp-phone button:active {
+  transform: scale(0.975);
+}
+.mp-phone [data-slot="slider"],
+.mp-dialog [data-slot="slider"] {
+  min-height: 36px;
+}
+.mp-phone [data-slot="slider-track"],
+.mp-dialog [data-slot="slider-track"] {
+  height: 5px;
+  background: #3b352f;
+}
+.mp-phone [data-slot="slider-thumb"],
+.mp-dialog [data-slot="slider-thumb"] {
+  width: 4px;
+  height: 28px;
+}
+.mp-header,
+.mp-bar,
+.mp-line,
+.mp-actions,
+.mp-layer-head,
+.mp-stack-title,
+.mp-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mp-header {
+  height: 54px;
+  flex: none;
+  padding: 0 14px 0 4px;
+  border-bottom: 1px solid var(--border);
+  gap: 1px;
+}
+.mp-phone h2 {
+  text-transform: uppercase;
+  font: 800 27px/1 var(--display-font);
+  letter-spacing: 0.02em;
+}
+.mp-header h2 {
+  flex: 1;
+  font-size: clamp(20px, 6.5cqw, 26px);
+  margin-right: 5px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.mp-header h2[data-long="true"] {
+  font-size: clamp(17px, 5cqw, 20px);
+  line-height: 1.03;
+}
+.mp-header [data-size="icon"] {
+  flex: none;
+  width: 40px;
+  padding: 0;
+}
+.mp-header [data-size="toolbar"] {
+  margin-left: 6px;
+  flex: none;
+  padding-inline: 14px;
+  font-size: 12px;
+}
+.mp-editor-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.mp-scroll {
+  overflow: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.mp-line {
+  justify-content: space-between;
+}
+.mp-phone small,
+.mp-phone em,
+.mp-scale,
+.mp-dialog .mp-scale {
+  font: 400 11px/1.4 var(--body-font);
+  color: var(--muted-foreground);
+}
+.mp-phone .mp-line > b,
+.mp-dialog .mp-line > b {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 550;
+}
+.mp-phone .mp-line > span:first-child:not(.mp-live),
+.mp-dialog .mp-line > span:first-child {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  font-weight: 500;
+}
+.mp-stage {
+  flex: none;
+  position: relative;
+  overflow: hidden;
+  background: var(--led-backdrop);
+  height: 205px;
+  border-radius: 14px;
+}
+.mp-boot {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+}
+.mp-boot canvas {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 100%;
+  height: 100%;
+}
+.mp-boot[data-view="side"] canvas:first-child,
+.mp-boot[data-view="top"] canvas:nth-child(2),
+.mp-boot[data-view="strip"] canvas:nth-child(3) {
+  display: block;
+}
+.mp-stage .mp-boot {
+  position: absolute;
+  inset: 42px 4px 4px;
+  width: auto;
+  height: auto;
+}
+.mp-bar {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding: 6px 12px 0 18px;
+}
+.mp-bar > button:last-child {
+  justify-self: end;
+}
+.mp-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted-foreground);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 10.5px;
+}
+
+.mp-fields {
+  display: grid;
+  gap: 1px;
+}
+.mp-color-row {
+  width: 100%;
+  min-height: 49px;
+  padding: 4px 0;
+}
+.mp-color-row > svg {
+  color: var(--muted-foreground);
+}
+.mp-swatches {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.mp-swatches i {
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid #fff2;
+}
+.mp-scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 21px;
+}
+.mp-actions {
+  margin-top: 16px;
+}
+.mp-actions button {
+  flex: 1;
+}
+
+/* Mode controls and preview share one surface. Live mode removes the
+   canvases and motion inputs. The editor and draft stay mounted. */
+.mp-sim {
+  flex: none;
+  border-bottom: 1px solid var(--border);
+}
+.mp-choice {
+  display: flex;
+  gap: 2px;
+  width: auto;
+  padding: 3px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 11px;
+}
+.mp-choice [role="radio"] {
+  flex: none;
+  height: 31px;
+  padding-inline: 10px;
+  gap: 6px;
+  font-size: 12px;
+  text-transform: capitalize;
+  border-radius: 7px;
+}
+.mp-choice [role="radio"][data-state="checked"] {
+  background: #3a322b;
+  color: var(--foreground);
+}
+.mp-mode-tabs {
+  flex: 1;
+  min-width: 0;
+}
+.mp-mode-tabs [role="radio"] {
+  flex: 1 0 auto;
+  min-height: 36px;
+}
+.mp-mode-tabs [role="radio"][data-state="checked"] {
+  background: var(--accent);
+  color: var(--primary);
+}
+.mp-mode-tabs [role="radio"]:last-child[data-state="checked"] {
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+  border-color: var(--success);
+}
+.mp-mode-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 16px 0;
+}
+.mp-mode-row [data-slot="native-select"] {
+  height: 38px;
+  min-width: 83px;
+  background: var(--card);
+  border-radius: 9px;
+  padding-left: 12px;
+}
+.mp-mode-row > [data-size="icon"] {
+  width: 40px;
+  margin-left: -5px;
+  margin-right: -5px;
+}
+.mp-mode-row:has(+ .mp-live-status) {
+  margin-bottom: 8px;
+}
+.mp-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 115px;
+  gap: 10px;
+  padding: 8px 16px 11px;
+}
+.mp-expand {
+  display: block;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--led-backdrop);
+  border: 1px solid var(--border);
+}
+.mp-expand > svg {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  color: var(--muted-foreground);
+}
+.mp-expand:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+/* The narrow thumbnail shows only the LEDs. The expanded strip has
+   room for the simulator's toe, heel and controller labels. */
+.mp-expand .mp-boot[data-view="strip"] {
+  height: 10px;
+}
+.mp-expand .mp-boot[data-view="strip"] canvas {
+  height: 30px;
+  transform-origin: top;
+  transform: scaleY(6);
+  top: -24px;
+  image-rendering: pixelated;
+}
+.mp-sim-actions {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.mp-sim-actions button {
+  min-height: 38px;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 10px;
+}
+.mp-sim-actions button:not(:last-child) {
+  border-color: var(--border);
+}
+.mp-sim-actions button span {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.mp-sim-actions button[data-variant="selected"] span {
+  color: var(--primary);
+}
+
+.mp-stack-title {
+  padding: 8px 16px;
+  flex: none;
+}
+.mp-stack-title small {
+  margin-right: auto;
+}
+.mp-phone .mp-stack-title h2 {
+  font-size: 25px;
+}
+.mp-scroll {
+  flex: 1;
+  padding: 0 16px max(14px, env(safe-area-inset-bottom));
+}
+.mp-stack {
+  display: grid;
+  gap: 8px;
+}
+.mp-layer {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  min-width: 0;
+}
+.mp-layer.mp-current {
+  border-color: var(--primary);
+}
+.mp-layer-head {
+  gap: 0;
+  padding: 4px 6px 4px 12px;
+}
+.mp-current .mp-layer-head {
+  background: var(--accent);
+  border-bottom: 1px solid #ff6a1f38;
+  border-radius: 13px 13px 0 0;
+}
+.mp-pick {
+  min-width: 0;
+  gap: 12px;
+  flex: 1;
+  height: 51px;
+  text-align: left;
+}
+.mp-pick i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--background);
+}
+.mp-pick strong {
+  font: 700 20px/1 var(--display-font);
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.mp-pick small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+}
+.mp-layer-head [data-size="icon"] {
+  width: 38px;
+  height: 44px;
+  flex: none;
+}
+.mp-layer-head [data-size="icon"]:last-child:not(:disabled) {
+  color: var(--destructive);
+}
+.mp-layer-head [data-size="icon"] svg {
+  width: 16px;
+  height: 16px;
+}
+.mp-layer .mp-fields {
+  padding: 0 15px 6px;
+}
+
+/* Keep the label, tick track and number aligned across different units. */
+.mp-layer .mp-amount {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 70px;
+  gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.mp-layer .mp-amount small {
+  display: block;
+  margin: 0;
+  font-size: 9px;
+  color: var(--primary);
+}
+.mp-amount .mp-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  cursor: text;
+  min-height: 37px;
+}
+.mp-amount .mp-value input {
+  border: 0;
+  font-size: 13px;
+  min-height: 32px;
+  color: var(--foreground);
+}
+.mp-amount .mp-value:focus-within input {
+  background: var(--muted);
+  padding-inline: 5px;
+  font-size: 16px;
+}
+.mp-amount em {
+  font-size: 10px;
+  white-space: nowrap;
+}
+.mp-track {
+  position: relative;
+  min-width: 0;
+}
+.mp-track:has([data-disabled]) {
+  opacity: 0.5;
+}
+.mp-more summary {
+  padding: 11px 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.mp-enum {
+  border-top: 1px solid var(--border);
+  min-height: 46px;
+}
+.mp-enum [data-slot="native-select-wrapper"] {
+  max-width: 65%;
+}
+.mp-pick > span {
+  min-width: 0;
+}
+.mp-pick strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mp-library {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.mp-stack-title > button {
+  font-size: 12px;
+  min-height: 35px;
+}
+.mp-send [role="radiogroup"] {
+  width: 100%;
+}
+.mp-send [role="radio"] span {
+  font: 700 18px var(--display-font);
+  color: var(--foreground);
+}
+.mp-track [data-slot="slider-track"] {
+  opacity: 0;
+}
+.mp-track [data-slot="slider-thumb"] {
+  width: 4px;
+  height: 28px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--card), 0 0 8px var(--accent);
+}
+.mp-track [data-slot="slider-thumb"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.mp-ticks {
+  position: absolute;
+  inset: 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.mp-ticks i {
+  height: 11px;
+  width: 2px;
+  background: #5c5349;
+  border-radius: 4px;
+}
+.mp-ticks i[data-major="true"] {
+  height: 20px;
+}
+.mp-ticks i[data-lit="true"] {
+  background: var(--primary);
+}
+.mp-live-status {
+  padding: 6px 16px;
+  background: var(--card);
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mp-live-status svg {
+  color: var(--success);
+}
+.mp-live-status strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.mp-live-status > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mp-live-status span {
+  font-size: 11px;
+  display: block;
+  color: var(--muted-foreground);
+}
+.mp-live-status button {
+  margin-left: auto;
+}
+.mp-phone [role="alert"],
+.mp-send [role="alert"] {
+  padding: 10px 16px;
+  color: var(--destructive);
+  font-size: 12px;
+}
+
+/* These dialogs render in portals, outside the mobile app container. */
+.mp-dialog {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.mp-presets,
+.mp-send {
+  display: grid;
+  gap: 10px;
+}
+.mp-presets button {
+  min-height: 45px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.mp-presets button span {
+  flex: 1;
+  height: 22px;
+  border-radius: 6px;
+}
+.mp-presets button:hover {
+  border-color: var(--primary);
+}
+.mp-send p {
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.mp-dialog .mp-stage:has(.mp-boot[data-view="strip"]) {
+  height: 104px;
+}
+.mp-dialog .mp-stage .mp-boot[data-view="strip"] canvas {
+  height: 51px;
+}
+.mp-layer-picker {
+  display: grid;
+  gap: 7px;
+}
+.mp-layer-picker button {
+  padding: 9px 11px;
+}
+.mp-layer-picker svg {
+  color: var(--primary);
+  width: 20px;
+  height: 20px;
+}
+.mp-layer-picker strong {
+  font: 700 19px var(--display-font);
+  text-transform: uppercase;
+}
+.mp-layer-picker small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+.mp-audio-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 42px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.mp-audio-link span {
+  margin-left: auto;
+  font-size: 11px;
+}
+.mp-audio-link[data-linked="true"] span,
+.mp-audio-link[data-linked="true"] svg:first-child {
+  color: var(--primary);
+}
+.mp-audio,
+.mp-audio-input,
+.mp-audio-field {
+  display: grid;
+  gap: 9px;
+}
+.mp-audio-input {
+  padding-bottom: 14px;
+}
+.mp-audio-input [role="radio"] {
+  min-height: 36px;
+}
+.mp-audio-field {
+  border-top: 1px solid var(--border);
+  padding-block: 4px;
+}
+.mp-audio-field label {
+  font-size: 13px;
+  margin-right: auto;
+  cursor: pointer;
+  line-height: 40px;
+}
+.mp-audio-field small {
+  font-size: 11px;
+}
+.mp-audio-field .mp-line small {
+  text-align: right;
+  max-width: 40%;
+}
+.mp-audio p {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  margin: 0;
+}
+.mp-audio-field .mp-range {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 42px 1fr 72px;
+  gap: 6px;
+}
+.mp-range b {
+  font-size: 11px;
+  font-weight: 500;
+  text-align: right;
+}
+.mp-audio-field > small {
+  color: var(--primary);
+}
+.mp-meter {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.mp-meter i {
+  height: 15px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--border);
+}
+.mp-meter i[data-lit="true"] {
+  background: var(--primary);
+}
+.mp-meter strong {
+  min-width: 40px;
+  text-align: right;
+  font-size: 12px;
+}
+.mp-dialog:has(.mp-audio) .mp-stage {
+  height: 173px;
+}
+.mp-dialog:has(.mp-audio) {
+  gap: 10px;
+}
+.mp-dialog:has(.mp-audio) .mp-bar {
+  padding: 3px 7px 0 10px;
+}
+
+/* Keep test controls in reach while scrolling through layers. For very
+   short windows, scroll the entire editor body so the list remains usable. */
+@container (height < 455px) {
+  .mp-editor-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mp-editor-body .mp-scroll {
+    overflow: visible;
+    flex: none;
+  }
+}
+@container (height < 710px) {
+  .mp-stack-title {
+    padding-block: 5px;
+  }
+}
+@container (height < 790px) {
+  .mp-layer-head {
+    padding-block: 2px;
+  }
+  .mp-pick {
+    height: 46px;
+  }
+  .mp-layer .mp-amount {
+    min-height: 42px;
+  }
+  .mp-layer .mp-color-row {
+    min-height: 43px;
+  }
+  .mp-layer .mp-fields {
+    padding-bottom: 2px;
+  }
+  .mp-stack {
+    gap: 6px;
+  }
+}
+@container (width < 385px) {
+  .mp-mode-row {
+    margin-inline: 10px;
+    gap: 6px;
+  }
+  .mp-mode-row [data-slot="native-select"] {
+    min-width: 72px;
+    font-size: 12px;
+    padding-left: 8px;
+  }
+  .mp-mode-tabs [role="radio"] {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .mp-split {
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  .mp-stack-title,
+  .mp-scroll {
+    padding-inline: 10px;
+  }
+}
+@container (width < 375px) {
+  .mp-sim-actions button {
+    font-size: 12px;
+  }
+  .mp-layer .mp-amount {
+    grid-template-columns: 71px minmax(0, 1fr) 62px;
+    gap: 5px;
+  }
+  .mp-pick {
+    gap: 7px;
+  }
+  .mp-layer-head [data-size="icon"] {
+    width: 36px;
+  }
+  .mp-layer .mp-fields {
+    padding-inline: 10px;
+  }
+}
+@container (width < 370px) {
+  .mp-header [data-size="toolbar"] {
+    padding-inline: 7px;
+  }
+  .mp-layer-head [data-size="icon"] {
+    width: 33px;
+  }
+  .mp-stack-title > button {
+    min-height: 34px;
+  }
+}
+@container (width < 350px) {
+  .mp-mode-tabs [role="radio"] svg {
+    display: none;
+  }
+}
+@media (max-width: 405px) {
+  .mp-dialog .mp-bar,
+  .mp-dialog:has(.mp-audio) .mp-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+    padding: 4px 5px 0 8px;
+  }
+  .mp-bar > .mp-live {
+    display: none;
+  }
+  .mp-dialog .mp-choice {
+    flex: 1;
+  }
+  .mp-dialog .mp-choice [role="radio"] {
+    padding-inline: 5px;
+    flex: 1;
+  }
+  .mp-dialog .mp-bar > button {
+    flex: none;
+  }
+}
+@media (max-width: 350px) {
+  .mp-dialog .mp-stage {
+    height: 166px;
+  }
+  .mp-meter {
+    gap: 2px;
+  }
+  .mp-meter i {
+    width: 2px;
+  }
+  .mp-audio-field .mp-range {
+    grid-template-columns: 38px 1fr 64px;
+  }
+}

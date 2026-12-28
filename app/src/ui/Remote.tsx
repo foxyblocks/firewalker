@@ -34,7 +34,13 @@ const CAP_OFF_MESSAGE = "Past this line, full white can draw more than USB gives
 const noSubscribe = () => () => undefined;
 const noVersion = () => 0;
 
-export function Remote({ store, sync, onBoots }: { store: BootsStore; sync?: PatternSync; onBoots: () => void }) {
+export function Remote({ store, sync, onBoots, copies }: {
+  store: BootsStore;
+  sync?: PatternSync;
+  onBoots: () => void;
+  /** A designer copy may deliberately be on only one boot of a pair. */
+  copies?: readonly string[];
+}) {
   useSyncExternalStore(sync?.subscribe ?? noSubscribe, sync?.getVersion ?? noVersion);
   const view = store.view();
   const names = (sides: Side[]) => joinNames(sides.map((side) => store.displayName(side)));
@@ -52,7 +58,7 @@ export function Remote({ store, sync, onBoots }: { store: BootsStore; sync?: Pat
       <TargetTabs store={store} onBoots={onBoots} />
 
       <main className="scroll">
-        <Banners view={view} names={names} onRestoreAccess={() => void store.restoreAccess()} />
+        <Banners view={view} names={names} copies={copies} onRestoreAccess={() => void store.restoreAccess()} />
         <div className="section-head">
           <span className="section-label">Pattern</span>
           <SaveLine view={view} names={names} />
@@ -63,6 +69,7 @@ export function Remote({ store, sync, onBoots }: { store: BootsStore; sync?: Pat
             <Tile
               key={tile.id}
               tile={tile}
+              copy={copies?.includes(tile.id)}
               description={sync?.library.description(tile.id)}
               names={names}
               disabled={!view.controllable}
@@ -174,12 +181,14 @@ function syncProblems(view: SyncView, names: (sides: Side[]) => string): string[
 /** One pattern. Its strip previews the pattern, and the badges show which boots run it. */
 function Tile({
   tile,
+  copy,
   description: catalogDescription,
   names,
   disabled,
   onSelect,
 }: {
   tile: PatternTile;
+  copy?: boolean;
   /** Main's description from the pattern catalog, when there is one. */
   description?: string;
   names: (sides: Side[]) => string;
@@ -188,7 +197,9 @@ function Tile({
 }) {
   const { name, description } = patternDisplay(tile.id, catalogDescription);
   const running = tile.runningOn.length > 0;
-  const hint = tile.missingOn.length > 0 ? `${names(tile.missingOn)} needs update` : description;
+  const hint = copy
+    ? tile.missingOn.length ? `Not on ${names(tile.missingOn)}` : "Designer copy"
+    : tile.missingOn.length ? `${names(tile.missingOn)} needs update` : description;
   const previewClass = ["rainbow-pool", "flow"].includes(tile.id)
     ? "preview-flow"
     : ["fire-stomp", "fire-trail"].includes(tile.id) ? "preview-fire" : "preview-other";
@@ -223,10 +234,12 @@ function SaveLine({ view, names }: { view: RemoteView; names: (sides: Side[]) =>
 function Banners({
   view,
   names,
+  copies,
   onRestoreAccess,
 }: {
   view: RemoteView;
   names: (sides: Side[]) => string;
+  copies?: readonly string[];
   onRestoreAccess: () => void;
 }) {
   const banners: { tone: "bad" | "warn"; text: string }[] = [];
@@ -251,7 +264,10 @@ function Banners({
   }
   if (view.needsUpdate) {
     const { name } = patternDisplay(view.needsUpdate.pattern);
-    banners.push({ tone: "warn", text: `${names(view.needsUpdate.sides)} needs a firmware update for ${name}.` });
+    const missing = names(view.needsUpdate.sides);
+    banners.push({ tone: "warn", text: copies?.includes(view.needsUpdate.pattern)
+      ? `Send ${name} to ${missing} from Designer to run it there.`
+      : `${missing} needs a firmware update for ${name}.` });
   }
   if (banners.length === 0 && view.accessLost.length === 0) return null;
   return (

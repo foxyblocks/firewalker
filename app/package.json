@@ -12,6 +12,7 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage && PHONE_COVERAGE=1 playwright test && bun e2e/report.ts",
     "test:e2e": "playwright test",
+    "test:designer": "DESIGNER_PREVIEW=1 playwright test",
     "test:ios": "bun run sync && bash ios/test-simulator.sh",
     "test:watch": "vitest",
     "sync": "bun run build:native && cap sync ios",
